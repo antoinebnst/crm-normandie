@@ -26,7 +26,6 @@ CIBLES_NAF = [
     {"naf": "55.10Z", "categorie": "Hôtels", "effectif_min": "01"},
     {"naf": "56.30Z", "categorie": "Bar / Café", "effectif_min": "00"},
     {"naf": "56.10A", "categorie": "Restaurant", "effectif_min": "01"},
-    {"naf": "56.10C", "categorie": "Restaurant", "effectif_min": "02"},
     {"naf": "10.71C", "categorie": "Boulangerie", "effectif_min": "01"},
     {"naf": "10.71D", "categorie": "Boulangerie", "effectif_min": "01"},
     {"naf": "87.10A", "categorie": "EHPAD privé ou Clinique", "effectif_min": "03"},
@@ -93,10 +92,15 @@ CP_BORD_DE_MER = {
 }
 
 GROUPES_NATIONAUX = [
-    "ACCOR", "IBIS", "NOVOTEL", "MERCURE", "CAMPANILE", "B&B HOTEL", "PREMIERE CLASSE",
-    "KYRIAD", "MCDONALD", "BURGER KING", "KFC", "STARBUCKS", "PAUL ", "BRIOCHE DOREE",
-    "HIPPOPOTAMUS", "BUFFALO GRILL", "COURTEPAILLE", "DEL ARTE", "MARIE BLACHERE",
-    "ANGE ", "FEUILLETTE", "FLUNCH", "AUTOGIR", "LEON DE BRUXELLES"
+    "ACCOR", "IBIS", "NOVOTEL", "MERCURE", "CAMPANILE", "B&B HOTEL", "PREMIERE CLASSE", "PREMIÈRE CLASSE",
+    "KYRIAD", "HOTEL F1", "HOTELF1", "BEST WESTERN", "BRIT HOTEL", "THE ORIGINALS",
+    "GOLDEN TULIP", "HOLIDAY INN", "PULLMAN", "SOFITEL",
+    "STARBUCKS", "COLUMBUS CAFE", "COSTA COFFEE",
+    "PAUL ", "BRIOCHE DOREE", "BRIOCHE DORÉE", "LA MIE CALINE", "LA MIE CÂLINE",
+    "MARIE BLACHERE", "MARIE BLACHÈRE", "ANGE ", "FEUILLETTE", "BOULANGERIE LOUISE",
+    "HIPPOPOTAMUS", "BUFFALO GRILL", "COURTEPAILLE", "DEL ARTE", "FLUNCH", "AUTOGRILL",
+    "LEON DE BRUXELLES", "LÉON DE BRUXELLES", "AU BUREAU", "BISTRO REGENT", "BISTRO RÉGENT",
+    "LA BOUCHERIE", "LA PATATERIE", "MEMPHIS COFFEE", "PIZZA PAI", "PIZZA PAÏ"
 ]
 
 INDICES_RESIDENCE_APPART = [
@@ -112,9 +116,25 @@ INDICES_EXCLUSION_PARTICULIERS_HOTELS = [
     "AIRBNB", "CAMPING", "CARAVANING", "PARC RESIDENTIEL", "PARC RÉSIDENTIEL", "CHALET", "MOBIL-HOME"
 ]
 
+MOTS_EXCLUSION_FASTFOOD_NUIT_BIERE = [
+    # Restauration rapide
+    "FAST FOOD", "FAST-FOOD", "KEBAB", "TACOS", "O'TACOS", "FRITERIE", "STREET FOOD",
+    "MCDONALD", "BURGER KING", "KFC", "SUBWAY", "QUICK ", "DOMINO'S", "DOMINOS", "FIVE GUYS", "POPEYES",
+    # Bars de nuit / Discothèques / Chichas / Cocktails tardifs
+    "BAR DE NUIT", "NIGHT CLUB", "NIGHTCLUB", "DISCOTHEQUE", "DISCOTHÈQUE",
+    "BOITE DE NUIT", "BOÎTE DE NUIT", "CHICHA", "SHISHA", "BAR A COCKTAIL", "BAR À COCKTAIL",
+    "COCKTAIL BAR", "KARAOKE", "KARAOKÉ", "LOUNGE BAR",
+    # Bars à bière / Caves à bière / Pubs / Microbrasseries
+    "BAR A BIERE", "BAR À BIÈRE", "BAR A BIERES", "BAR À BIÈRES",
+    "CAVE A BIERE", "CAVE À BIÈRE", "BIERE", "BIÈRE", "BIERES", "BIÈRES",
+    "BEER", "BEERS", "TAPROOM", "BREWERY", "MICROBRASSERIE", "MICRO-BRASSERIE",
+    "V AND B", "V&B", "V & B", "CERVOISERIE", "DELIRIUM", "BERTHOM", "3 BRASSEURS", "MY BEERS",
+    "IRISH PUB", "PUB "
+]
+
 MOTS_BRASSERIE = [
     "BRASSERIE", "BISTROT", "COMPTOIR", "GRAND CAFE", "GRAND CAFÉ", "CAFE RESTAURANT",
-    "CAFÉ RESTAURANT", "COFFEE", "SALON DE THE", "SALON DE THÉ", "TAVERNE", "PUB ", "GLACIER"
+    "CAFÉ RESTAURANT", "COFFEE", "SALON DE THE", "SALON DE THÉ", "TAVERNE", "GLACIER"
 ]
 
 INDICES_TABAC_PMU = ["TABAC", "PMU", "FDJ", "PRESSE", "LOTO", "CIVETTE", "LE NARVAL", "LE BRAZZA", "LE BALTO"]
@@ -182,6 +202,26 @@ def est_structure_marche_public(nom, nature_juridique=""):
         return True
     nom_up = (nom or "").upper()
     return any(mot in nom_up for mot in MOTS_EXCLUSION_PUBLIC)
+
+
+def est_exclu_fastfood_nuit_biere(nom, nom_jur, categorie, info_osm=None):
+    if categorie not in ("Bar / Café", "Restaurant", "Brasserie ou Café-Restaurant"):
+        return False
+    texte = f"{nom or ''} {nom_jur or ''}".upper()
+    if any(mot in texte for mot in MOTS_EXCLUSION_FASTFOOD_NUIT_BIERE):
+        return True
+    if info_osm:
+        if info_osm.get("amenity") in ("fast_food", "pub", "nightclub"):
+            return True
+        # Exclure les bars qui n'ouvrent que le soir (à partir de 17h) d'après OpenStreetMap
+        if categorie == "Bar / Café":
+            hor = (info_osm.get("horaires") or "").upper()
+            if hor and "24/7" not in hor:
+                ouvre_matin = any(h in hor for h in ["06:", "07:", "08:", "09:", "10:", "11:", "12:", "13:", "14:"])
+                ouvre_soir = any(h in hor for h in ["17:", "18:", "19:", "20:", "21:", "22:"])
+                if ouvre_soir and not ouvre_matin:
+                    return True
+    return False
 
 
 def deviner_dept_par_coords(lat, lon):
@@ -280,8 +320,8 @@ def recuperer_donnees_osm_normandie():
     query = f"""
     [out:json][timeout:60];
     (
-      node["amenity"~"restaurant|cafe|bar|pub|fast_food|ice_cream|fire_station"]({bbox});
-      way["amenity"~"restaurant|cafe|bar|pub|fast_food|ice_cream|fire_station"]({bbox});
+      node["amenity"~"restaurant|cafe|bar|ice_cream|fire_station"]({bbox});
+      way["amenity"~"restaurant|cafe|bar|ice_cream|fire_station"]({bbox});
       node["tourism"~"hotel|motel|theme_park|zoo|aquarium"]({bbox});
       way["tourism"~"hotel|motel|theme_park|zoo|aquarium"]({bbox});
       node["leisure"~"bowling_alley|amusement_arcade|trampoline_park|water_park"]({bbox});
@@ -346,7 +386,7 @@ def recuperer_donnees_osm_normandie():
                         "flags": {
                             "plus_100kg": True, "terrasse_cc": False, "hotel_resto": False,
                             "boulang_snack_parking": False, "ouvert_7j": True,
-                            "contrat_libre": True, "contrat_bloque": False, "fresh_shake": False,
+                            "contrat_libre": True, "contrat_bloque": False, "fresh_shake": False, "est_chaine": False,
                             "maitre_restaurateur": False, "routier": False,
                             "michelin": False, "gault_millau": False, "routard": False,
                         },
@@ -388,7 +428,7 @@ def recuperer_donnees_osm_normandie():
                         "flags": {
                             "plus_100kg": False, "terrasse_cc": True, "hotel_resto": False,
                             "boulang_snack_parking": False, "ouvert_7j": True,
-                            "contrat_libre": False, "contrat_bloque": False, "fresh_shake": True,
+                            "contrat_libre": False, "contrat_bloque": False, "fresh_shake": True, "est_chaine": False,
                             "maitre_restaurateur": False, "routier": False,
                             "michelin": False, "gault_millau": False, "routard": False,
                         },
@@ -451,7 +491,7 @@ def evaluer_eligibilite_fresh_shake(cat_finale, nom_up, texte_complet, cp, osm_t
 
     est_chr_adapte = (
         cat_finale in ["Bar / Café", "Brasserie ou Café-Restaurant"]
-        or (info_osm and info_osm.get("amenity") in ["cafe", "bar", "pub", "ice_cream"])
+        or (info_osm and info_osm.get("amenity") in ["cafe", "bar", "ice_cream"])
         or any(k in nom_up for k in ["CAFE", "CAFÉ", "BAR ", "BRASSERIE", "GLACIER", "SALON DE THE", "SALON DE THÉ", "COFFEE"])
     )
     if not est_chr_adapte:
@@ -636,6 +676,7 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
         "contrat_libre": False,
         "contrat_bloque": False,
         "fresh_shake": est_fs,
+        "est_chaine": est_groupe,
         "maitre_restaurateur": lbl_maitre,
         "routier": lbl_routier,
         "michelin": lbl_michelin,
@@ -708,7 +749,7 @@ def collecter_prospects():
                 "flags": {
                     "plus_100kg": True, "terrasse_cc": False, "hotel_resto": False,
                     "boulang_snack_parking": False, "ouvert_7j": True,
-                    "contrat_libre": True, "contrat_bloque": False, "fresh_shake": False,
+                    "contrat_libre": True, "contrat_bloque": False, "fresh_shake": False, "est_chaine": False,
                     "maitre_restaurateur": False, "routier": False,
                     "michelin": False, "gault_millau": False, "routard": False,
                 },
@@ -764,6 +805,8 @@ def collecter_prospects():
                         info_osm = croiser_osm_rapide(lat, lon, nom_prelim, grille_osm)
                         nom_affiche, nom_jur = extraire_nom_commercial_et_juridique(etab, ent, info_osm)
                         if est_structure_marche_public(nom_affiche, nj):
+                            continue
+                        if est_exclu_fastfood_nuit_biere(nom_affiche, nom_jur, cible["categorie"], info_osm):
                             continue
 
                         adresse = etab.get("geo_adresse") or etab.get("adresse") or ""
