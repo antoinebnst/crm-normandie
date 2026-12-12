@@ -213,7 +213,6 @@ def est_exclu_fastfood_nuit_biere(nom, nom_jur, categorie, info_osm=None):
     if info_osm:
         if info_osm.get("amenity") in ("fast_food", "pub", "nightclub"):
             return True
-        # Exclure les bars qui n'ouvrent que le soir (à partir de 17h) d'après OpenStreetMap
         if categorie == "Bar / Café":
             hor = (info_osm.get("horaires") or "").upper()
             if hor and "24/7" not in hor:
