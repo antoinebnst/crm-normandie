@@ -24,7 +24,6 @@ FICHIER_JSON_SORTIE = "prospects.json"
 
 CIBLES_NAF = [
     {"naf": "55.10Z", "categorie": "Hôtels", "effectif_min": "01"},
-    {"naf": "55.20Z", "categorie": "Hôtels", "effectif_min": "02"},
     {"naf": "56.30Z", "categorie": "Bar / Café", "effectif_min": "00"},
     {"naf": "56.10A", "categorie": "Restaurant", "effectif_min": "01"},
     {"naf": "56.10C", "categorie": "Restaurant", "effectif_min": "02"},
@@ -105,6 +104,12 @@ INDICES_RESIDENCE_APPART = [
     "APPART HOTEL", "PIERRE & VACANCES", "PIERRE ET VACANCES", "PV EXPLOITATION",
     "ODALYS", "NEMEA", "VILLAGE VACANCES", "MAEVA", "ADAGIO", "CITADINES",
     "SEJOURS & AFFAIRES", "SÉJOURS & AFFAIRES", "ZENITUDE", "DOMITYS", "LES SENIORIALES"
+]
+
+INDICES_EXCLUSION_PARTICULIERS_HOTELS = [
+    "GITE", "GÎTE", "CHAMBRE D'HOTE", "CHAMBRES D'HOTES", "CHAMBRE D HOTE", "CHAMBRES D HOTES",
+    "MEUBLE DE TOURISME", "MEUBLÉ DE TOURISME", "LOCATION SAISONNIERE", "LOCATION SAISONNIÈRE",
+    "AIRBNB", "CAMPING", "CARAVANING", "PARC RESIDENTIEL", "PARC RÉSIDENTIEL", "CHALET", "MOBIL-HOME"
 ]
 
 MOTS_BRASSERIE = [
@@ -741,7 +746,13 @@ def collecter_prospects():
                             continue
 
                         tranche = etab.get("tranche_effectif_salarie") or ent.get("tranche_effectif_salarie") or "NN"
-                        if tranche != "NN" and ORDRE_EFFECTIFS.get(tranche, 0) < rang_min:
+                        if cible["categorie"] == "Hôtels":
+                            if ORDRE_EFFECTIFS.get(tranche, 0) < 1:
+                                continue
+                            nom_test = f"{nom_ent} {etab.get('nom_commercial') or ''} {' '.join(etab.get('liste_enseignes') or [])}".upper()
+                            if any(mot in nom_test for mot in INDICES_EXCLUSION_PARTICULIERS_HOTELS):
+                                continue
+                        elif tranche != "NN" and ORDRE_EFFECTIFS.get(tranche, 0) < rang_min:
                             continue
 
                         lat, lon = etab.get("latitude"), etab.get("longitude")

@@ -287,6 +287,21 @@
   </div>
 </div>
 
+<!-- MODALE CRÉATION DE TOURNÉE (AVEC AFFECTATION) -->
+<div id="modalTournee" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;padding:20px;border-radius:12px;width:100%;max-width:360px;box-shadow:0 16px 30px rgba(0,0,0,0.25);">
+    <h3 style="margin:0 0 12px;color:#231710;font-size:1rem;">🗺️ Nouvelle tournée</h3>
+    <label style="font-size:0.78rem;font-weight:700;color:#4b5563;">Nom de la tournée</label>
+    <input type="text" id="newTourNom" placeholder="Ex : Secteur Rouen Sud" onkeydown="if(event.key==='Enter') validerCreationTournee()" style="width:100%;padding:8px 10px;margin:4px 0 12px;border:1px solid #d1d5db;border-radius:7px;font-size:0.86rem;" />
+    <label style="font-size:0.78rem;font-weight:700;color:#4b5563;">Affecter à</label>
+    <select id="newTourDest" style="width:100%;padding:8px 10px;margin:4px 0 16px;border:1px solid #d1d5db;border-radius:7px;font-size:0.86rem;background:#fff;"></select>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="btn-light" onclick="fermerModalTournee()">Annuler</button>
+      <button type="button" class="btn-primary" onclick="validerCreationTournee()">Créer la tournée</button>
+    </div>
+  </div>
+</div>
+
 <!-- MENU BURGER -->
 <div class="drawer-backdrop" id="menuBackdrop" onclick="fermerMenuBurger()"></div>
 <aside class="side-menu" id="sideMenu">
@@ -468,11 +483,18 @@
         <button class="btn-danger btn-sm" onclick="supprimerTournee()">🗑️</button>
       </div>
       <div id="tourneeMetaAuteur" style="font-size:0.72rem;color:#6b7280;margin-bottom:4px;"></div>
+      <div id="boxAffectationTournee" style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:0.74rem;">
+        <span style="color:#4b5563;font-weight:700;">👤 Affectée à :</span>
+        <select id="selectTourneeDest" style="flex:1;padding:4px;border-radius:6px;border:1px solid #ccc;font-size:0.75rem;" onchange="changerAffectationTournee(this.value)"></select>
+      </div>
       <div id="resumeTournee" style="font-size:0.75rem;color:#047857;font-weight:700;margin-bottom:8px;"></div>
       <div style="display:flex;gap:6px;">
         <button class="btn-blue btn-sm" onclick="voirTourneeSurCarte(true)" style="flex:1;">🗺️ Voir sur la carte</button>
         <button class="btn-green btn-sm" onclick="ouvrirGoogleMaps()" style="flex:1;">🧭 Lancer GPS</button>
       </div>
+      <button id="btnMailTournee" class="btn-primary btn-sm" onclick="envoyerMailTournee()" style="width:100%;margin-top:6px;">
+        ✉️ Envoyer par e-mail
+      </button>
     </div>
     <div id="listeEtapesTournee" style="flex:1;overflow-y:auto;"></div>
   </div>
@@ -507,7 +529,7 @@
     measurementId: "G-W6N1E62PHC"
   };
 
-  // Remettez ici les 3 vraies adresses e-mail Firebase de votre équipe
+  // Remplacez l'e-mail d'Antoine par votre adresse Outlook pro dès qu'elle est ajoutée dans Firebase
   const ANNUAIRE_EQUIPE = {
     "antoine.bnst@gmail.com": "Antoine BENOIST",
     "justine.griffon2110@gmail.com": "Kevin CAHAGNIER",
@@ -516,11 +538,25 @@
 
   const NOM_RESPONSABLE = "Antoine BENOIST";
 
+  const TOUS_DEPTS_NORMANDIE = ["14", "27", "50", "61", "76"];
+
   const SECTEURS_PAR_COMMERCIAL = {
     "Kevin CAHAGNIER": ["14", "50", "61"],
     "Alexandre LEGROUT": ["76", "27"],
-    "Antoine BENOIST": ["14", "27", "50", "61", "76"]
+    "Antoine BENOIST": TOUS_DEPTS_NORMANDIE
   };
+
+  function getDeptsUtilisateur(nom) {
+    const n = (nom || "").trim().toLowerCase();
+    if (n.includes("kevin") || n.includes("cahagnier")) return ["14", "50", "61"];
+    if (n.includes("alexandre") || n.includes("legrout")) return ["76", "27"];
+    return TOUS_DEPTS_NORMANDIE;
+  }
+
+  function estResponsable(nom) {
+    const n = (nom || "").trim().toLowerCase();
+    return !(n.includes("kevin") || n.includes("cahagnier") || n.includes("alexandre") || n.includes("legrout"));
+  }
 
   const LIBELLES_DEPTS = {
     "14": "14 - Calvados",
@@ -539,6 +575,13 @@
     "Très fidèle à la concurrence",
     "Pas intéressant"
   ];
+
+  function trouverNomParEmail(email) {
+    if (!email) return "Équipe";
+    const eLow = email.trim().toLowerCase();
+    const cle = Object.keys(ANNUAIRE_EQUIPE).find(k => k.toLowerCase() === eLow);
+    return cle ? ANNUAIRE_EQUIPE[cle] : email.split("@")[0];
+  }
 
   firebase.initializeApp(FIREBASE_CONFIG);
   const auth = firebase.auth();
@@ -635,7 +678,7 @@
   auth.onAuthStateChanged(user => {
     if (user) {
       document.getElementById("loginScreen").style.display = "none";
-      utilisateurActif = ANNUAIRE_EQUIPE[user.email] || user.email.split("@")[0];
+      utilisateurActif = trouverNomParEmail(user.email);
       document.getElementById("badgeUser").textContent = "👤 " + utilisateurActif;
       demarrerApplication();
     } else {
@@ -689,7 +732,7 @@
       ${noms.map(n => `<label class="multi-dd-item"><input type="checkbox" name="fUser" value="${n}" onchange="onMultiChange()" /> ${n}</label>`).join('')}
     `;
 
-    const deptsAutorises = SECTEURS_PAR_COMMERCIAL[utilisateurActif] || ["14", "27", "50", "61", "76"];
+    const deptsAutorises = getDeptsUtilisateur(utilisateurActif);
     document.getElementById("menuDeptsFilter").innerHTML = deptsAutorises.map(d =>
       `<label class="multi-dd-item"><input type="checkbox" name="fDept" value="${d}" onchange="onMultiChange()" /> ${LIBELLES_DEPTS[d] || d}</label>`
     ).join('');
@@ -823,7 +866,7 @@
     const reqHR = document.getElementById("chkHotelResto").checked;
     const masquerRJ = document.getElementById("chkMasquerRJ").checked;
 
-    const deptsAutorises = SECTEURS_PAR_COMMERCIAL[utilisateurActif] || ["14", "27", "50", "61", "76"];
+    const deptsAutorises = getDeptsUtilisateur(utilisateurActif);
     let totalSecteur = 0;
 
     prospectsFiltres = baseProspects.filter(p => {
@@ -1092,7 +1135,7 @@
       return;
     }
 
-    const isResp = t.isResponsable || t.auteur === NOM_RESPONSABLE;
+    const isResp = t.isResponsable || estResponsable(t.auteur);
     const color = isResp ? "#dc2626" : "#16a34a";
     banner.style.borderLeftColor = color;
     banner.classList.add("visible");
@@ -1129,7 +1172,7 @@
     }
 
     document.getElementById("mapTourTitle").textContent = `${isResp ? '👔' : '🚗'} ${t.nom}`;
-    document.getElementById("mapTourInfo").textContent = `${coords.length} étape(s) • ~${Math.round(totalKm * 1.25)} km estimés • Par ${t.auteur || 'Équipe'}`;
+    document.getElementById("mapTourInfo").textContent = `${coords.length} étape(s) • ~${Math.round(totalKm * 1.25)} km • Pour ${t.attribueA || t.auteur || 'Équipe'}`;
   }
 
   function centrerSurTournee() {
@@ -1159,17 +1202,44 @@
     btn.className = isolerTourneeMode ? "btn-primary btn-sm" : "btn-light btn-sm";
   }
 
-  // --- GESTION DES TOURNÉES ---
+  // --- GESTION DES TOURNÉES (MODALE + AFFECTATION + ENVOI MAIL OUTLOOK) ---
   function creerTournee() {
-    const nom = prompt(`Nom de la tournée (créée par ${utilisateurActif}) :`);
-    if (!nom || !nom.trim()) return;
-    const isResp = utilisateurActif === NOM_RESPONSABLE;
-    db.collection("tournees").add({ nom: nom.trim(), auteur: utilisateurActif, isResponsable: isResp, etapes: [] }).then(ref => {
+    const sel = document.getElementById("newTourDest");
+    const noms = Object.values(ANNUAIRE_EQUIPE);
+    sel.innerHTML = noms.map(n => `<option value="${n}" ${n === utilisateurActif ? 'selected' : ''}>${n}</option>`).join('');
+    document.getElementById("newTourNom").value = "";
+    document.getElementById("modalTournee").style.display = "flex";
+    setTimeout(() => document.getElementById("newTourNom").focus(), 50);
+  }
+
+  function fermerModalTournee() {
+    document.getElementById("modalTournee").style.display = "none";
+  }
+
+  function validerCreationTournee() {
+    const nom = document.getElementById("newTourNom").value.trim();
+    const attribueA = document.getElementById("newTourDest").value;
+    if (!nom) return alert("Indiquez un nom pour la tournée.");
+    const isResp = estResponsable(utilisateurActif);
+    db.collection("tournees").add({
+      nom,
+      auteur: utilisateurActif,
+      attribueA,
+      isResponsable: isResp,
+      etapes: []
+    }).then(ref => {
       tourneeActiveId = ref.id;
+      fermerModalTournee();
       fermerMenuBurger();
       basculerOngletMobile("tournees");
     });
   }
+
+  function changerAffectationTournee(dest) {
+    if (!tourneeActiveId) return;
+    db.collection("tournees").doc(tourneeActiveId).update({ attribueA: dest });
+  }
+
   function supprimerTournee() {
     if (!tourneeActiveId || !confirm("Supprimer cette tournée ?")) return;
     db.collection("tournees").doc(tourneeActiveId).delete();
@@ -1205,7 +1275,7 @@
 
   function rafraichirTournees() {
     const ids = Object.keys(tournees);
-    const respIds = ids.filter(id => tournees[id].isResponsable || tournees[id].auteur === NOM_RESPONSABLE);
+    const respIds = ids.filter(id => tournees[id].isResponsable || estResponsable(tournees[id].auteur));
     const commIds = ids.filter(id => !respIds.includes(id));
 
     document.getElementById("menuTourneesResp").innerHTML = respIds.length
@@ -1213,7 +1283,7 @@
           const t = tournees[id];
           return `<div class="menu-row">
             <button class="menu-item ${id===tourneeActiveId?'active':''}" onclick="ouvrirTourneeDepuisMenu('${id}', false)">
-              <div><div>${t.nom}</div><div class="menu-item-sub">Par ${t.auteur || NOM_RESPONSABLE}</div></div>
+              <div><div>${t.nom}</div><div class="menu-item-sub">Pour ${t.attribueA || t.auteur || 'Équipe'} • Par ${t.auteur || NOM_RESPONSABLE}</div></div>
               <span class="menu-badge">${t.etapes.length}</span>
             </button>
             <button class="menu-map-btn" title="Voir sur la carte" onclick="ouvrirTourneeDepuisMenu('${id}', true)">🗺️</button>
@@ -1226,7 +1296,7 @@
           const t = tournees[id];
           return `<div class="menu-row">
             <button class="menu-item ${id===tourneeActiveId?'active':''}" onclick="ouvrirTourneeDepuisMenu('${id}', false)">
-              <div><div>${t.nom}</div><div class="menu-item-sub">Par ${t.auteur || 'Commercial'}</div></div>
+              <div><div>${t.nom}</div><div class="menu-item-sub">Pour ${t.attribueA || t.auteur || 'Équipe'} • Par ${t.auteur || 'Commercial'}</div></div>
               <span class="menu-badge">${t.etapes.length}</span>
             </button>
             <button class="menu-map-btn" title="Voir sur la carte" onclick="ouvrirTourneeDepuisMenu('${id}', true)">🗺️</button>
@@ -1246,15 +1316,30 @@
 
     const t = tournees[tourneeActiveId];
     const div = document.getElementById("listeEtapesTournee");
+    const boxAff = document.getElementById("boxAffectationTournee");
+    const btnMail = document.getElementById("btnMailTournee");
+
     if (!t) {
       document.getElementById("tourneeMetaAuteur").textContent = "";
       document.getElementById("resumeTournee").textContent = "";
+      boxAff.style.display = "none";
+      btnMail.style.display = "none";
       div.innerHTML = "<div style='font-size:0.78rem;color:#6b7280;text-align:center;padding:15px;'>Créez une tournée pour commencer.</div>";
       dessinerTourneeSurCarte();
       return;
     }
-    const isResp = t.isResponsable || t.auteur === NOM_RESPONSABLE;
-    document.getElementById("tourneeMetaAuteur").textContent = `${isResp ? '👔 Responsable' : '🚗 Commercial'} : ${t.auteur || 'Équipe'}`;
+
+    boxAff.style.display = "flex";
+    btnMail.style.display = "block";
+
+    const isResp = t.isResponsable || estResponsable(t.auteur);
+    document.getElementById("tourneeMetaAuteur").textContent = `Créée par ${isResp ? '👔' : '🚗'} ${t.auteur || 'Équipe'}`;
+
+    const selDest = document.getElementById("selectTourneeDest");
+    const destActuel = t.attribueA || t.auteur || "";
+    selDest.innerHTML = Object.values(ANNUAIRE_EQUIPE)
+      .map(n => `<option value="${n}" ${n === destActuel ? 'selected' : ''}>${n}</option>`).join('');
+    btnMail.textContent = `✉️ Envoyer à ${destActuel || 'un commercial'}`;
 
     let kgTot = 0;
     div.innerHTML = t.etapes.map((s, i) => {
@@ -1284,6 +1369,36 @@
     if (!t || !t.etapes.length) return alert("Tournée vide.");
     const pts = t.etapes.slice(0, 10).map(s => mapProspects.get(s)).filter(Boolean).map(p => `${p.lat},${p.lon}`);
     window.open(`https://www.google.com/maps/dir/${pts.join('/')}`, '_blank');
+  }
+
+  function envoyerMailTournee() {
+    const t = tournees[tourneeActiveId];
+    if (!t) return alert("Aucune tournée sélectionnée.");
+
+    const destNom = t.attribueA || t.auteur || "";
+    const destEmail = Object.keys(ANNUAIRE_EQUIPE).find(mail => ANNUAIRE_EQUIPE[mail] === destNom) || "";
+
+    const etapesTxt = (t.etapes || []).map((siret, i) => {
+      const p = mapProspects.get(siret);
+      if (!p) return "";
+      return `${i + 1}. ${p.nom} — ${p.adresse || (p.cp + " " + p.ville)} (~${p.kg_estimes || 0} kg/an)`;
+    }).filter(Boolean).join("\n");
+
+    const sujet = `Nouvelle tournée assignée : ${t.nom}`;
+    const corps = [
+      `Bonjour ${destNom.split(" ")[0] || ""},`,
+      ``,
+      `Je viens de t'affecter la tournée « ${t.nom} » (${(t.etapes || []).length} étape(s)).`,
+      ``,
+      `Accès direct au CRM : ${window.location.origin}${window.location.pathname}`,
+      ``,
+      etapesTxt ? `Détail des étapes :\n${etapesTxt}` : `(Aucune étape ajoutée pour le moment)`,
+      ``,
+      `Bonne prospection,`,
+      `${utilisateurActif}`
+    ].join("\n");
+
+    window.location.href = `mailto:${encodeURIComponent(destEmail)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
   }
 
   function exporterKML() {
