@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Normandie CRM — Café & Fresh & Shake</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CRM Terrain" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#231710" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23231710'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle'%3E☕%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23231710'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle'%3E☕%3C/text%3E%3C/svg%3E" />
+
+  <!-- Leaflet + MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <!-- Firebase Auth + Firestore -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --coffee-dark: #231710; --coffee-med: #5c3d2e; --coffee-accent: #c87d4b;
+      --fs-accent: #0d9488; --cream: #faf7f2; --border: #e5ddd3;
+      --hot: #dc2626; --warm: #d97706; --cool: #2563eb; --ok: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--cream); color: #1f2937; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+    /* Écran de connexion sécurisé */
+    #loginScreen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #231710, #4a2e1f);
+      display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 20px;
+    }
+    .login-card {
+      background: #fff; padding: 28px; border-radius: 14px; width: 100%; max-width: 380px;
+      box-shadow: 0 20px 30px rgba(0,0,0,0.3); text-align: center;
+    }
+    .login-card input {
+      width: 100%; padding: 10px 12px; margin: 7px 0; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.9rem;
+    }
+    .login-card button { width: 100%; padding: 11px; margin-top: 10px; font-size: 0.92rem; }
+
+    header {
+      background: var(--coffee-dark); color: #fff; padding: 8px 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    body.mode-fresh header { background: #134e4a; }
+    header h1 { margin: 0; font-size: 0.98rem; display: flex; align-items: center; gap: 6px; }
+    .badge-date { font-size: 0.7rem; background: rgba(255,255,255,0.16); padding: 2px 8px; border-radius: 99px; }
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .campaign-switch { display: inline-flex; background: rgba(0,0,0,0.3); padding: 3px; border-radius: 8px; }
+    .camp-btn { padding: 4px 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: transparent; color: rgba(255,255,255,0.75); }
+    .camp-btn.active-cafe { background: var(--coffee-accent); color: #fff; }
+    .camp-btn.active-fs { background: #14b8a6; color: #fff; }
+
+    button { cursor: pointer; border: none; border-radius: 7px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; transition: 0.15s; }
+    .btn-primary { background: var(--coffee-accent); color: #fff; }
+    .btn-light { background: #fff; color: var(--coffee-dark); border: 1px solid var(--border); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-sm { padding: 4px 8px; font-size: 0.72rem; }
+
+    /* Filtres */
+    .filters-wrapper { background: #fff; border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 20; }
+    .mobile-filter-toggle {
+      display: none; width: 100%; padding: 8px 14px; background: #faf5ef;
+      border-bottom: 1px solid var(--border); justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 0.82rem; color: var(--coffee-dark);
+    }
+    .filters { padding: 8px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .filters input[type="text"], .filters select { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 7px; font-size: 0.78rem; background: #fff; }
+
+    .multi-dd { position: relative; display: inline-block; }
+    .multi-dd-btn { background: #fff; color: #1f2937; border: 1px solid #d1d5db; border-radius: 7px; padding: 6px 9px; font-size: 0.78rem; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .multi-dd-btn.has-selection { background: #fef3c7; border-color: var(--coffee-accent); }
+    .multi-dd-menu {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0; background: #fff;
+      border: 1px solid #d1d5db; border-radius: 9px; box-shadow: 0 10px 20px rgba(0,0,0,0.16);
+      padding: 8px; min-width: 235px; z-index: 1000; max-height: 280px; overflow-y: auto;
+    }
+    .multi-dd.open .multi-dd-menu { display: block; }
+    .multi-dd-item { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 5px; font-size: 0.79rem; cursor: pointer; }
+    .multi-dd-item:hover { background: #faf5ef; }
+    .multi-dd-footer { border-top: 1px solid #eee; margin-top: 5px; padding-top: 5px; display: flex; justify-content: space-between; }
+
+    .chip-filter {
+      display: inline-flex; align-items: center; gap: 4px; background: #faf5ef;
+      border: 1px solid #e2d4c3; padding: 4px 8px; border-radius: 99px; font-size: 0.73rem; font-weight: 600; cursor: pointer;
+    }
+    .chip-filter:has(input:checked) { background: var(--coffee-dark); color: #fff; border-color: var(--coffee-dark); }
+    .chip-fs:has(input:checked) { background: #0d9488; color: #fff; border-color: #0d9488; }
+    .stats-bar { margin-left: auto; font-size: 0.78rem; font-weight: 700; color: var(--coffee-med); }
+
+    .main-grid { display: grid; grid-template-columns: 440px 1fr 280px 300px; flex: 1; overflow: hidden; }
+    .panel-list { overflow-y: auto; border-right: 1px solid var(--border); background: #f5f0e8; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .card.is-fs { border-left: 4px solid #0d9488; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .card-title { font-weight: 700; font-size: 0.92rem; color: var(--coffee-dark); cursor: pointer; }
+    .juridique-sub { font-size: 0.69rem; color: #9ca3af; font-style: italic; }
+    .score-pill { padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; }
+    .pot-tres-eleve { background: #fee2e2; color: var(--hot); }
+    .pot-eleve { background: #fef3c7; color: #b45309; }
+    .pot-moyen { background: #dbeafe; color: var(--cool); }
+
+    .meta-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
+    .tag { font-size: 0.7rem; padding: 2px 6px; border-radius: 6px; font-weight: 600; background: #f3ece4; color: var(--coffee-med); }
+    .tag-fs { background: #ccfbf1; color: #0f766e; border: 1px solid #5eead4; }
+    .tag-vol { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .tag-chambres { background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
+    .tag-owner { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .tag-tournee { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+
+    .contact-bar { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.73rem; color: #4b5563; margin-bottom: 6px; }
+    .contact-bar a { color: var(--coffee-med); text-decoration: none; font-weight: 600; }
+
+    .drawer { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); display: none; flex-direction: column; gap: 8px; }
+    .drawer.open { display: flex; }
+    .photo-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 6px; text-align: center; }
+    .photo-box img { width: 100%; max-height: 160px; object-fit: cover; border-radius: 5px; display: block; }
+    .edit-metrics { display: flex; gap: 8px; flex-wrap: wrap; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 6px; border-radius: 7px; font-size: 0.72rem; }
+    .crit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; background: #faf7f2; padding: 7px; border-radius: 7px; font-size: 0.72rem; }
+    .comments-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 7px; padding: 7px; }
+    .comment-item { font-size: 0.73rem; padding: 4px 0; border-bottom: 1px solid #fef3c7; }
+
+    #map { width: 100%; height: 100%; z-index: 1; }
+    .panel-tournees { background: #faf7f2; border-left: 1px solid var(--border); padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .tournee-box { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 9px; }
+    .etape-item { display: flex; justify-content: space-between; gap: 6px; padding: 7px; border: 1px solid #e5e7eb; border-radius: 7px; margin-bottom: 6px; background: #fff; font-size: 0.75rem; }
+
+    .panel-activity { background: #fff; border-left: 1px solid var(--border); padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .act-pill { padding: 4px 8px; border-radius: 99px; font-size: 0.71rem; font-weight: 700; background: #f3ece4; color: var(--coffee-med); }
+    .act-pill.active { background: var(--coffee-dark); color: #fff; }
+    .act-item { border: 1px solid #e5e7eb; border-left: 4px solid var(--coffee-accent); border-radius: 7px; padding: 7px; background: #fafaf9; font-size: 0.75rem; }
+
+    .mobile-nav { display: none; background: var(--coffee-dark); color: #fff; flex-shrink: 0; }
+    .mobile-nav button { flex: 1; background: transparent; color: #d6ccc2; border-radius: 0; padding: 10px 4px; font-size: 0.75rem; display: flex; flex-direction: column; align-items: center; }
+    .mobile-nav button.active { color: #fff; background: rgba(255,255,255,0.12); border-top: 3px solid var(--coffee-accent); }
+
+    @media (max-width: 1250px) { .main-grid { grid-template-columns: 420px 1fr 290px; } .panel-activity { display: none; } }
+    @media (max-width: 860px) {
+      .mobile-filter-toggle { display: flex; }
+      .filters { display: none; max-height: 60vh; overflow-y: auto; }
+      .filters.open { display: flex; }
+      .main-grid { display: block; flex: 1; position: relative; overflow: hidden; }
+      .panel-list, #map, .panel-tournees, .panel-activity { display: none; width: 100%; height: 100%; border: none; }
+      .mobile-active { display: flex !important; }
+      #map.mobile-active { display: block !important; }
+      .mobile-nav { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ÉCRAN DE CONNEXION SÉCURISÉ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div style="font-size:2.4rem;">☕</div>
+    <h2 style="margin:6px 0 4px;color:#231710;">CRM Terrain Normandie</h2>
+    <p style="font-size:0.82rem;color:#6b7280;margin-bottom:16px;">Accès réservé à l'équipe commerciale</p>
+    <input type="email" id="loginEmail" placeholder="Adresse e-mail" autocomplete="email" />
+    <input type="password" id="loginPass" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter') seConnecter()" />
+    <button class="btn-primary" onclick="seConnecter()">Se connecter</button>
+    <div id="loginError" style="color:#dc2626;font-size:0.78rem;margin-top:10px;min-height:18px;"></div>
+  </div>
+</div>
+
+<header>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <h1 id="mainTitle">☕ CRM Normandie</h1>
+    <div class="campaign-switch">
+      <button type="button" id="btnCampCafe" class="camp-btn active-cafe" onclick="setCampagne('CAFE')">☕ Café</button>
+      <button type="button" id="btnCampFS" class="camp-btn" onclick="setCampagne('FRESH_SHAKE')">🥤 Fresh & Shake</button>
+    </div>
+    <span class="badge-date" id="badgeDateBase">Chargement...</span>
+  </div>
+  <div class="header-actions">
+    <span class="badge-date" id="badgeUser">👤 Non connecté</span>
+    <button class="btn-light btn-sm" onclick="exporterKML()">🌍 Export KML (My Maps)</button>
+    <button class="btn-danger btn-sm" onclick="seDeconnecter()">Déconnexion</button>
+  </div>
+</header>
+
+<div class="filters-wrapper">
+  <div class="mobile-filter-toggle" onclick="document.getElementById('filtersPanel').classList.toggle('open')">
+    <span>🔍 Filtres & Recherche (<span id="mobileCountBadge">0</span>)</span>
+    <span>Afficher / Masquer ▾</span>
+  </div>
+  <div class="filters" id="filtersPanel">
+    <div class="filter-row">
+      <input type="text" id="fSearch" style="min-width:175px;" placeholder="Enseigne, ville, note..." oninput="appliquerFiltres()" />
+
+      <div class="multi-dd" id="dd-user">
+        <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-user', event)">👤 Commercial <span id="cnt-user"></span> ▾</button>
+        <div class="multi-dd-menu" id="menuUsersFilter" onclick="event.stopPropagation()"></div>
+      </div>
+
+      <div class="multi-dd" id="dd-dept">
+        <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-dept', event)">📍 Depts <span id="cnt-dept"></span> ▾</button>
+        <div class="multi-dd-menu" onclick="event.stopPropagation()">
+          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="14" onchange="onMultiChange()" /> 14 - Calvados</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="27" onchange="onMultiChange()" /> 27 - Eure</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="50" onchange="onMultiChange()" /> 50 - Manche</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="61" onchange="onMultiChange()" /> 61 - Orne</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="76" onchange="onMultiChange()" /> 76 - Seine-Maritime</label>
+        </div>
+      </div>
+
+      <input type="text" id="fCP" style="width:76px;" placeholder="CP" oninput="appliquerFiltres()" />
+
+      <div class="multi-dd" id="dd-cat">
+        <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-cat', event)">🏷️ Catégories <span id="cnt-cat"></span> ▾</button>
+        <div class="multi-dd-menu" onclick="event.stopPropagation()">
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Hôtels" onchange="onMultiChange()" /> Hôtels</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Bar / Café" onchange="onMultiChange()" /> Bar / Café</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Brasserie ou Café-Restaurant" onchange="onMultiChange()" /> Brasserie ou Café-Restaurant</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Boulangerie" onchange="onMultiChange()" /> Boulangerie</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Restaurant" onchange="onMultiChange()" /> Restaurant</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="EHPAD privé ou Clinique" onchange="onMultiChange()" /> EHPAD privé ou Clinique</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Caserne de pompiers" onchange="onMultiChange()" /> 🚒 Caserne de pompiers</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Parcs, Zoos & Loisirs" onchange="onMultiChange()" /> 🎢 Parcs, Zoos & Loisirs</label>
+        </div>
+      </div>
+
+      <div class="multi-dd" id="dd-kg">
+        <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-kg', event)">☕ Kg/an <span id="cnt-kg"></span> ▾</button>
+        <div class="multi-dd-menu" onclick="event.stopPropagation()">
+          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="0-99" onchange="onMultiChange()" /> &lt; 100 kg/an</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="100-199" onchange="onMultiChange()" /> 100 à 199 kg/an</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="200-349" onchange="onMultiChange()" /> 200 à 349 kg/an</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="350+" onchange="onMultiChange()" /> 350 kg/an et +</label>
+        </div>
+      </div>
+
+      <div class="multi-dd" id="dd-ch">
+        <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-ch', event)">🛏️ Chambres <span id="cnt-ch"></span> ▾</button>
+        <div class="multi-dd-menu" onclick="event.stopPropagation()">
+          <label class="multi-dd-item"><input type="checkbox" name="fCh" value="1-29" onchange="onMultiChange()" /> &lt; 30 chambres</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCh" value="30-59" onchange="onMultiChange()" /> 30 à 59 chambres</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCh" value="60-99" onchange="onMultiChange()" /> 60 à 99 chambres</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCh" value="100+" onchange="onMultiChange()" /> 100 chambres et +</label>
+        </div>
+      </div>
+
+      <div class="multi-dd" id="dd-statut">
+        <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-statut', event)">📋 Statuts <span id="cnt-statut"></span> ▾</button>
+        <div class="multi-dd-menu" onclick="event.stopPropagation()">
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="À contacter" onchange="onMultiChange()" /> À contacter</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Contacté" onchange="onMultiChange()" /> Contacté</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Échantillon / Dégustation" onchange="onMultiChange()" /> Échantillon / Dégustation</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Devis envoyé" onchange="onMultiChange()" /> Devis envoyé</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Client gagné" onchange="onMultiChange()" /> ✅ Client gagné</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Pas intéressé" onchange="onMultiChange()" /> ❌ Pas intéressé</label>
+        </div>
+      </div>
+
+      <select id="fTri" onchange="appliquerFiltres()">
+        <option value="score_desc">Tri : Note ↓</option>
+        <option value="kg_desc">Tri : Potentiel kg ↓</option>
+        <option value="chambres_desc">Tri : Chambres ↓</option>
+        <option value="recent_desc">Tri : Activité récente ↓</option>
+      </select>
+    </div>
+
+    <div class="filter-row">
+      <label class="chip-filter chip-fs"><input type="checkbox" id="chkFreshShake" onchange="appliquerFiltres()" /> 🥤 Fresh & Shake</label>
+      <label class="chip-filter"><input type="checkbox" id="chkTerrasse" onchange="appliquerFiltres()" /> ☀️ Terrasse / C. Cial</label>
+      <label class="chip-filter"><input type="checkbox" id="chkHotelResto" onchange="appliquerFiltres()" /> 🏨 Hôtel + Resto</label>
+      <label class="chip-filter"><input type="checkbox" id="chk7j" onchange="appliquerFiltres()" /> 📅 7j/7</label>
+      <label class="chip-filter"><input type="checkbox" id="chkLibre" onchange="appliquerFiltres()" /> 🔓 Libre contrat</label>
+      <button type="button" class="btn-light btn-sm" onclick="reinitialiserTousFiltres()">↺ Reset</button>
+      <div class="stats-bar" id="statsBar">0 prospect</div>
+    </div>
+  </div>
+</div>
+
+<div class="main-grid">
+  <div class="panel-list mobile-active" id="panelProspects"></div>
+  <div id="map"></div>
+  <div class="panel-tournees" id="panelTournees">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="margin:0;font-size:0.93rem;">🗺️ Tournées</h2>
+      <button class="btn-primary btn-sm" onclick="creerTournee()">+ Tournée</button>
+    </div>
+    <div class="tournee-box">
+      <div style="display:flex;gap:5px;margin-bottom:6px;">
+        <select id="selectTournee" style="flex:1;padding:5px;border-radius:6px;border:1px solid #ccc;font-size:0.78rem;" onchange="changerTournee()"></select>
+        <button class="btn-danger btn-sm" onclick="supprimerTournee()">🗑️</button>
+      </div>
+      <div id="resumeTournee" style="font-size:0.75rem;color:#047857;font-weight:700;margin-bottom:6px;"></div>
+      <button class="btn-light btn-sm" onclick="ouvrirGoogleMaps()" style="width:100%;">📍 Ouvrir dans Google Maps (GPS)</button>
+    </div>
+    <div id="listeEtapesTournee" style="flex:1;overflow-y:auto;"></div>
+  </div>
+
+  <div class="panel-activity" id="panelActivity">
+    <h2 style="margin:0;font-size:0.93rem;">📊 Activité Équipe (Temps réel)</h2>
+    <div id="filtresActiviteEquipe" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+    <div id="fluxActiviteEquipe" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+  </div>
+</div>
+
+<nav class="mobile-nav">
+  <button id="navProspects" class="active" onclick="basculerOngletMobile('prospects')"><span>📋</span><span>Prospects</span></button>
+  <button id="navMap" onclick="basculerOngletMobile('map')"><span>🗺️</span><span>Carte</span></button>
+  <button id="navTournees" onclick="basculerOngletMobile('tournees')"><span>🚗</span><span>Tournées</span></button>
+  <button id="navActivity" onclick="basculerOngletMobile('activity')"><span>📊</span><span>Activité</span></button>
+</nav>
+
+<script>
+  // ============================================================================
+  // 1. COLLEZ ICI VOTRE CONFIGURATION FIREBASE (depuis console.firebase.google.com)
+  // ============================================================================
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyChrChlSUbYRYkSVA7kg94ScjSFm7a7-8E",
+    authDomain: "REMPLACER.firebaseapp.com",
+    projectId: "REMPLACER_PROJECT_ID",
+    storageBucket: "REMPLACER.appspot.com",
+    messagingSenderId: "000000000000",
+    appId: "1:000000000000:web:000000000000"
+  };
+
+  // Correspondance Email -> Prénom affiché dans l'application
+  const ANNUAIRE_EQUIPE = {
+    "antoine.bnst@gmail.com": "Responsable",
+    "justine.griffon2110@gmail.com": "Commercial 1",
+    "abenoist@cafes-folliet.com": "Commercial 2"
+  };
+
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  // Activation du cache hors-ligne Firestore (pratique en zone blanche Normandie)
+  db.enablePersistence().catch(() => {});
+
+  let utilisateurActif = "Équipe";
+  let baseProspects = [];
+  let mapProspects = new Map();
+  let travailParSiret = {}; // Synchronisé 1 doc = 1 prospect
+  let tournees = {};        // Synchronisé 1 doc = 1 tournée
+  let activites = [];       // Synchronisé 1 doc = 1 action
+  let tourneeActiveId = "";
+  let campagneActive = "CAFE";
+  let filtreActAuteur = "TOUS";
+  let ouvertsSet = new Set();
+  let cachePhotos = {};
+  let prospectsFiltres = [];
+
+  // --- CARTE IGN + CLUSTERING ---
+  const map = L.map('map').setView([49.18, -0.15], 8);
+  L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png', {
+    attribution: '© IGN-F / Géoplateforme', maxZoom: 18
+  }).addTo(map);
+  const markersCluster = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 50 });
+  map.addLayer(markersCluster);
+  let routePolyline = null;
+
+  // --- AUTHENTIFICATION ---
+  function seConnecter() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const pass = document.getElementById("loginPass").value;
+    document.getElementById("loginError").textContent = "Connexion...";
+    auth.signInWithEmailAndPassword(email, pass).catch(err => {
+      document.getElementById("loginError").textContent = "Identifiants incorrects (" + err.code + ")";
+    });
+  }
+  function seDeconnecter() { auth.signOut(); }
+
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      document.getElementById("loginScreen").style.display = "none";
+      utilisateurActif = ANNUAIRE_EQUIPE[user.email] || user.email.split("@")[0];
+      document.getElementById("badgeUser").textContent = "👤 " + utilisateurActif;
+      demarrerApplication();
+    } else {
+      document.getElementById("loginScreen").style.display = "flex";
+    }
+  });
+
+  // --- CHARGEMENT PROSPECTS.JSON + ÉCOUTE TEMPS RÉEL FIRESTORE ---
+  let appDemarree = false;
+  async function demarrerApplication() {
+    if (appDemarree) return;
+    appDemarree = true;
+    initMenuCommerciaux();
+
+    // 1. Chargement de la base prospects.json
+    try {
+      const res = await fetch("./prospects.json?v=" + Date.now());
+      const data = await res.json();
+      baseProspects = data.prospects || [];
+      baseProspects.forEach(p => mapProspects.set(p.siret, p));
+      document.getElementById("badgeDateBase").textContent = `Base : ${data.updated_at || ''} (${baseProspects.length})`;
+      appliquerFiltres();
+    } catch (e) {
+      document.getElementById("badgeDateBase").textContent = "Erreur chargement prospects.json";
+    }
+
+    // 2. Écoute temps réel : Prospects modifiés (1 document par SIRET)
+    db.collection("prospects_data").onSnapshot(snap => {
+      snap.forEach(doc => { travailParSiret[doc.id] = doc.data(); });
+      appliquerFiltres();
+    });
+
+    // 3. Écoute temps réel : Tournées (1 document par tournée)
+    db.collection("tournees").onSnapshot(snap => {
+      tournees = {};
+      snap.forEach(doc => { tournees[doc.id] = doc.data(); });
+      if (!tourneeActiveId || !tournees[tourneeActiveId]) {
+        tourneeActiveId = Object.keys(tournees)[0] || "";
+      }
+      rafraichirTournees();
+    });
+
+    // 4. Écoute temps réel : Fil d'activité (100 dernières actions)
+    db.collection("activites").orderBy("ts", "desc").limit(100).onSnapshot(snap => {
+      activites = [];
+      snap.forEach(doc => activites.push(doc.data()));
+      afficherFluxActivites();
+    });
+  }
+
+  function initMenuCommerciaux() {
+    const noms = Object.values(ANNUAIRE_EQUIPE);
+    document.getElementById("menuUsersFilter").innerHTML = `
+      <label class="multi-dd-item"><input type="checkbox" name="fUser" value="__NONE__" onchange="onMultiChange()" /> <em>Non attribué</em></label>
+      ${noms.map(n => `<label class="multi-dd-item"><input type="checkbox" name="fUser" value="${n}" onchange="onMultiChange()" /> ${n}</label>`).join('')}
+    `;
+  }
+
+  function enregistrerActivite(siret, nomEtab, type, detail) {
+    const now = new Date();
+    db.collection("activites").add({
+      ts: now.getTime(),
+      date: now.toLocaleDateString('fr-FR') + " à " + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      auteur: utilisateurActif, siret, nomEtab, type, detail
+    });
+  }
+
+  function sauvegarderProspect(siret, patch) {
+    const actuel = travailParSiret[siret] || {};
+    const fusion = { ...actuel, ...patch, dernierTs: Date.now() };
+    travailParSiret[siret] = fusion;
+    db.collection("prospects_data").doc(siret).set(fusion, { merge: true });
+  }
+
+  // --- CAMPAGNE & FILTRES ---
+  function setCampagne(mode) {
+    campagneActive = mode;
+    const isFS = mode === "FRESH_SHAKE";
+    document.body.classList.toggle("mode-fresh", isFS);
+    document.getElementById("btnCampCafe").className = "camp-btn" + (!isFS ? " active-cafe" : "");
+    document.getElementById("btnCampFS").className = "camp-btn" + (isFS ? " active-fs" : "");
+    document.getElementById("chkFreshShake").checked = isFS;
+    appliquerFiltres();
+  }
+
+  function toggleDD(id, ev) {
+    ev.stopPropagation();
+    const el = document.getElementById(id);
+    const open = el.classList.contains("open");
+    document.querySelectorAll(".multi-dd.open").forEach(d => d.classList.remove("open"));
+    if (!open) el.classList.add("open");
+  }
+  document.addEventListener("click", () => document.querySelectorAll(".multi-dd.open").forEach(d => d.classList.remove("open")));
+
+  function getChecked(name) { return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(c => c.value); }
+  function onMultiChange() {
+    [["fUser","dd-user","cnt-user"],["fDept","dd-dept","cnt-dept"],["fCat","dd-cat","cnt-cat"],["fKg","dd-kg","cnt-kg"],["fCh","dd-ch","cnt-ch"],["fStatut","dd-statut","cnt-statut"]].forEach(([n,d,c]) => {
+      const len = getChecked(n).length;
+      document.querySelector(`#${d} .multi-dd-btn`).classList.toggle("has-selection", len > 0);
+      document.getElementById(c).textContent = len ? `(${len})` : "";
+    });
+    appliquerFiltres();
+  }
+  function reinitialiserTousFiltres() {
+    document.getElementById("fSearch").value = "";
+    document.getElementById("fCP").value = "";
+    document.querySelectorAll(".filters input[type='checkbox']").forEach(cb => cb.checked = false);
+    if (campagneActive === "FRESH_SHAKE") document.getElementById("chkFreshShake").checked = true;
+    onMultiChange();
+  }
+
+  function getTravail(p) {
+    const s = travailParSiret[p.siret] || {};
+    const bf = p.flags || {};
+    return {
+      statut: s.statut || "À contacter",
+      attribueA: s.attribueA || "",
+      dernierTs: s.dernierTs || 0,
+      commentaires: Array.isArray(s.commentaires) ? s.commentaires : [],
+      kgOverride: s.kgOverride ?? null,
+      chambresOverride: s.chambresOverride ?? null,
+      flags: {
+        terrasse_cc: s.flags?.terrasse_cc ?? !!bf.terrasse_cc,
+        hotel_resto: s.flags?.hotel_resto ?? !!bf.hotel_resto,
+        ouvert_7j: s.flags?.ouvert_7j ?? !!bf.ouvert_7j,
+        contrat_libre: s.flags?.contrat_libre ?? !!bf.contrat_libre,
+        contrat_bloque: s.flags?.contrat_bloque ?? false,
+        fresh_shake: s.flags?.fresh_shake ?? !!bf.fresh_shake,
+      }
+    };
+  }
+
+  function appliquerFiltres() {
+    const q = document.getElementById("fSearch").value.toLowerCase().trim();
+    const users = getChecked("fUser"), depts = getChecked("fDept"), cats = getChecked("fCat");
+    const kgR = getChecked("fKg"), chR = getChecked("fCh"), statuts = getChecked("fStatut");
+    const cp = document.getElementById("fCP").value.trim();
+    const tri = document.getElementById("fTri").value;
+    const reqFS = document.getElementById("chkFreshShake").checked;
+    const reqTer = document.getElementById("chkTerrasse").checked;
+    const reqHR = document.getElementById("chkHotelResto").checked;
+    const req7j = document.getElementById("chk7j").checked;
+    const reqLibre = document.getElementById("chkLibre").checked;
+
+    prospectsFiltres = baseProspects.filter(p => {
+      const t = getTravail(p);
+      const kg = t.kgOverride !== null ? t.kgOverride : (p.kg_estimes || 0);
+      const ch = t.chambresOverride !== null ? t.chambresOverride : (p.nb_chambres || 0);
+      if (reqFS && !t.flags.fresh_shake) return false;
+      if (users.length && !users.some(u => u === "__NONE__" ? !t.attribueA : t.attribueA === u)) return false;
+      if (depts.length && !depts.includes(p.dept)) return false;
+      if (cp && !(p.cp || "").startsWith(cp)) return false;
+      if (cats.length && !cats.includes(p.categorie)) return false;
+      if (statuts.length && !statuts.includes(t.statut)) return false;
+      if (kgR.length && !kgR.some(r => r==="0-99"?kg<100 : r==="100-199"?(kg>=100&&kg<200) : r==="200-349"?(kg>=200&&kg<350) : kg>=350)) return false;
+      if (chR.length && (!ch || !chR.some(r => r==="1-29"?ch<30 : r==="30-59"?(ch>=30&&ch<60) : r==="60-99"?(ch>=60&&ch<100) : ch>=100))) return false;
+      if (reqTer && !t.flags.terrasse_cc) return false;
+      if (reqHR && !t.flags.hotel_resto) return false;
+      if (req7j && !t.flags.ouvert_7j) return false;
+      if (reqLibre && !t.flags.contrat_libre) return false;
+      if (q) {
+        const blob = `${p.nom} ${p.nom_juridique||''} ${p.ville} ${p.cp} ${p.adresse} ${t.commentaires.map(c=>c.texte).join(' ')}`.toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    });
+
+    prospectsFiltres.sort((a, b) => {
+      const ta = getTravail(a), tb = getTravail(b);
+      if (tri === "kg_desc") return (tb.kgOverride ?? b.kg_estimes) - (ta.kgOverride ?? a.kg_estimes);
+      if (tri === "chambres_desc") return (tb.chambresOverride ?? b.nb_chambres) - (ta.chambresOverride ?? a.nb_chambres);
+      if (tri === "recent_desc") return (tb.dernierTs || 0) - (ta.dernierTs || 0);
+      return b.score - a.score;
+    });
+
+    document.getElementById("statsBar").textContent = `${prospectsFiltres.length} / ${baseProspects.length}`;
+    document.getElementById("mobileCountBadge").textContent = prospectsFiltres.length;
+    afficherCartes();
+    afficherCarteCluster();
+  }
+
+  function afficherCartes() {
+    const container = document.getElementById("panelProspects");
+    const nomsEquipe = Object.values(ANNUAIRE_EQUIPE);
+    const slice = prospectsFiltres.slice(0, 100);
+
+    container.innerHTML = slice.map(p => {
+      const t = getTravail(p);
+      const kg = t.kgOverride ?? p.kg_estimes;
+      const ch = t.chambresOverride ?? p.nb_chambres;
+      const estOuvert = ouvertsSet.has(p.siret);
+      const clsPot = p.score >= 70 ? "pot-tres-eleve" : (p.score >= 48 ? "pot-eleve" : "pot-moyen");
+
+      return `
+        <div class="card ${t.flags.fresh_shake ? 'is-fs' : ''}">
+          <div class="card-top">
+            <div>
+              <div class="card-title" onclick="zoomerProspect('${p.siret}')">${t.flags.fresh_shake ? '🥤 ' : ''}${p.nom}</div>
+              ${p.nom_juridique ? `<div class="juridique-sub">${p.nom_juridique}</div>` : ''}
+              <div style="font-size:0.74rem;color:#6b7280;">${p.adresse || p.cp + ' ' + p.ville}</div>
+            </div>
+            <span class="score-pill ${clsPot}">${p.score}/100</span>
+          </div>
+          <div class="meta-tags">
+            ${t.flags.fresh_shake ? `<span class="tag tag-fs">🥤 Fresh & Shake</span>` : ''}
+            <span class="tag">${p.categorie}</span>
+            <span class="tag tag-vol">~${kg} kg/an</span>
+            ${p.categorie === "Hôtels" && ch ? `<span class="tag tag-chambres">🛏️ ${ch} ch.</span>` : ''}
+            ${t.attribueA ? `<span class="tag tag-owner">👤 ${t.attribueA}</span>` : ''}
+          </div>
+          <div class="contact-bar">
+            ${p.tel ? `<a href="tel:${p.tel}">📞 ${p.tel}</a>` : ''}
+            ${p.site ? `<a href="${p.site.startsWith('http')?p.site:'https://'+p.site}" target="_blank">🌐 Site</a>` : ''}
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.nom + ' ' + p.ville)}" target="_blank">📍 Maps</a>
+          </div>
+          <div style="display:flex;gap:5px;justify-content:space-between;align-items:center;">
+            <select style="font-size:0.73rem;padding:4px;border-radius:6px;border:1px solid #ccc;" onchange="majStatut('${p.siret}', this.value)">
+              ${["À contacter","Contacté","Échantillon / Dégustation","Devis envoyé","Client gagné","Pas intéressé"].map(s => `<option value="${s}" ${t.statut===s?'selected':''}>${s}</option>`).join('')}
+            </select>
+            <div style="display:flex;gap:4px;">
+              <button class="btn-light btn-sm" onclick="toggleDrawer('${p.siret}')">⚙️ Suivi (${t.commentaires.length})</button>
+              <button class="btn-primary btn-sm" onclick="ajouterATourneeActive('${p.siret}')">+ Tournée</button>
+            </div>
+          </div>
+          <div class="drawer ${estOuvert ? 'open' : ''}">
+            <div class="photo-box" id="photo-${p.siret}"><span style="font-size:0.72rem;color:#64748b;">Chargement photo...</span></div>
+            <div class="edit-metrics">
+              <label>👤 Commercial :
+                <select onchange="majAttribution('${p.siret}', this.value)">
+                  <option value="">Non attribué</option>
+                  ${nomsEquipe.map(n => `<option value="${n}" ${t.attribueA===n?'selected':''}>${n}</option>`).join('')}
+                </select>
+              </label>
+              <label>☕ Kg/an : <input type="number" style="width:60px;" value="${kg}" onchange="majKg('${p.siret}', this.value)" /></label>
+            </div>
+            <div class="crit-grid">
+              <label><input type="checkbox" ${t.flags.fresh_shake?'checked':''} onchange="majFlag('${p.siret}','fresh_shake',this.checked)" /> 🥤 Fresh & Shake</label>
+              <label><input type="checkbox" ${t.flags.terrasse_cc?'checked':''} onchange="majFlag('${p.siret}','terrasse_cc',this.checked)" /> ☀️ Terrasse / C. Cial</label>
+              <label><input type="checkbox" ${t.flags.ouvert_7j?'checked':''} onchange="majFlag('${p.siret}','ouvert_7j',this.checked)" /> 📅 Ouvert 7j/7</label>
+              <label><input type="checkbox" ${t.flags.contrat_libre?'checked':''} onchange="majFlag('${p.siret}','contrat_libre',this.checked)" /> 🔓 Libre contrat</label>
+            </div>
+            <div class="comments-box">
+              <div style="display:flex;gap:4px;margin-bottom:5px;">
+                <input type="text" id="com-${p.siret}" style="flex:1;padding:4px;font-size:0.74rem;" placeholder="Note (${utilisateurActif})..." onkeydown="if(event.key==='Enter') ajouterCom('${p.siret}')" />
+                <button class="btn-primary btn-sm" onclick="ajouterCom('${p.siret}')">OK</button>
+              </div>
+              ${t.commentaires.map(c => `<div class="comment-item"><strong>${c.date} [${c.auteur}]</strong> : ${c.texte}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    slice.forEach(p => { if (ouvertsSet.has(p.siret)) chargerPhoto(p); });
+  }
+
+  async function chargerPhoto(p) {
+    const box = document.getElementById("photo-" + p.siret);
+    if (!box) return;
+    const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}`;
+    if (cachePhotos[p.siret] === undefined) {
+      try {
+        const res = await fetch(`https://api.panoramax.xyz/api/search?place_position=${p.lon},${p.lat}&place_distance=0-50&limit=1`);
+        const d = await res.json();
+        cachePhotos[p.siret] = d.features?.[0]?.assets?.sd?.href || "";
+      } catch { cachePhotos[p.siret] = ""; }
+    }
+    box.innerHTML = cachePhotos[p.siret]
+      ? `<img src="${cachePhotos[p.siret]}" /><a href="${svUrl}" target="_blank" style="font-size:0.72rem;color:#c87d4b;font-weight:700;">Ouvrir Street View →</a>`
+      : `<a href="${svUrl}" target="_blank" style="font-size:0.73rem;color:#c87d4b;font-weight:700;">👁️ Voir façade sur Google Street View →</a>`;
+  }
+
+  function toggleDrawer(siret) {
+    ouvertsSet.has(siret) ? ouvertsSet.delete(siret) : ouvertsSet.add(siret);
+    afficherCartes();
+  }
+  function majStatut(siret, statut) {
+    const p = mapProspects.get(siret);
+    const t = getTravail(p);
+    sauvegarderProspect(siret, { statut, attribueA: t.attribueA || utilisateurActif });
+    enregistrerActivite(siret, p.nom, "Statut", `Passé en « ${statut} »`);
+  }
+  function majAttribution(siret, attribueA) {
+    const p = mapProspects.get(siret);
+    sauvegarderProspect(siret, { attribueA });
+    enregistrerActivite(siret, p.nom, "Attribution", attribueA || "Retirée");
+  }
+  function majKg(siret, val) {
+    const p = mapProspects.get(siret);
+    const kg = Math.max(0, parseInt(val || "0", 10));
+    sauvegarderProspect(siret, { kgOverride: kg });
+    enregistrerActivite(siret, p.nom, "Volume", `${kg} kg/an`);
+  }
+  function majFlag(siret, key, checked) {
+    const p = mapProspects.get(siret);
+    const flags = { ...getTravail(p).flags, [key]: checked };
+    sauvegarderProspect(siret, { flags });
+  }
+  function ajouterCom(siret) {
+    const inp = document.getElementById("com-" + siret);
+    const txt = (inp?.value || "").trim();
+    if (!txt) return;
+    const p = mapProspects.get(siret);
+    const t = getTravail(p);
+    const now = new Date().toLocaleDateString('fr-FR') + " " + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const commentaires = [{ date: now, auteur: utilisateurActif, texte: txt }, ...t.commentaires];
+    sauvegarderProspect(siret, { commentaires, attribueA: t.attribueA || utilisateurActif });
+    enregistrerActivite(siret, p.nom, "Note", txt);
+  }
+
+  // --- CARTE AVEC CLUSTERING ---
+  function afficherCarteCluster() {
+    markersCluster.clearLayers();
+    const markers = prospectsFiltres.map(p => {
+      const m = L.marker([p.lat, p.lon]);
+      m.bindPopup(`<strong>${p.nom}</strong> (${p.score}/100)<br/><small>${p.categorie} • ~${p.kg_estimes} kg/an</small><br/><button onclick="ajouterATourneeActive('${p.siret}')" style="margin-top:5px;background:#c87d4b;color:#fff;border:none;padding:4px 8px;border-radius:4px;">+ Tournée</button>`);
+      return m;
+    });
+    markersCluster.addLayers(markers);
+  }
+
+  function zoomerProspect(siret) {
+    const p = mapProspects.get(siret);
+    if (!p) return;
+    basculerOngletMobile('map');
+    map.setView([p.lat, p.lon], 16);
+  }
+
+  // --- TOURNÉES MULTI-DOCUMENTS ---
+  function creerTournee() {
+    const nom = prompt(`Nom de la tournée (ex: [${utilisateurActif}] Caen Mardi) :`);
+    if (!nom || !nom.trim()) return;
+    db.collection("tournees").add({ nom: nom.trim(), auteur: utilisateurActif, etapes: [] }).then(ref => { tourneeActiveId = ref.id; });
+  }
+  function supprimerTournee() {
+    if (!tourneeActiveId || !confirm("Supprimer cette tournée ?")) return;
+    db.collection("tournees").doc(tourneeActiveId).delete();
+  }
+  function changerTournee() {
+    tourneeActiveId = document.getElementById("selectTournee").value;
+    rafraichirTournees();
+  }
+  function ajouterATourneeActive(siret) {
+    if (!tourneeActiveId) return alert("Créez d'abord une tournée dans l'onglet Tournées.");
+    const t = tournees[tourneeActiveId];
+    if (!t || t.etapes.includes(siret)) return;
+    const etapes = [...t.etapes, siret];
+    db.collection("tournees").doc(tourneeActiveId).update({ etapes });
+    const p = mapProspects.get(siret);
+    if (p) enregistrerActivite(siret, p.nom, "Tournée", `Ajouté à « ${t.nom} »`);
+  }
+  function retirerEtape(siret) {
+    const t = tournees[tourneeActiveId];
+    if (!t) return;
+    db.collection("tournees").doc(tourneeActiveId).update({ etapes: t.etapes.filter(s => s !== siret) });
+  }
+  function rafraichirTournees() {
+    const sel = document.getElementById("selectTournee");
+    const ids = Object.keys(tournees);
+    sel.innerHTML = ids.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} (${tournees[id].etapes.length})</option>`).join('');
+    const t = tournees[tourneeActiveId];
+    const div = document.getElementById("listeEtapesTournee");
+    if (!t) { div.innerHTML = "<div style='font-size:0.78rem;color:#6b7280;text-align:center;padding:15px;'>Créez une tournée pour commencer.</div>"; return; }
+    let kgTot = 0;
+    div.innerHTML = t.etapes.map((s, i) => {
+      const p = mapProspects.get(s);
+      if (!p) return "";
+      kgTot += p.kg_estimes || 0;
+      return `<div class="etape-item"><div><strong>${i+1}. ${p.nom}</strong><br/><span style="color:#6b7280;">${p.cp} ${p.ville}</span></div><button class="btn-danger btn-sm" onclick="retirerEtape('${s}')">✕</button></div>`;
+    }).join('');
+    document.getElementById("resumeTournee").textContent = `${t.etapes.length} étape(s) • ~${kgTot} kg/an`;
+  }
+  function ouvrirGoogleMaps() {
+    const t = tournees[tourneeActiveId];
+    if (!t || !t.etapes.length) return alert("Tournée vide.");
+    const pts = t.etapes.slice(0, 10).map(s => mapProspects.get(s)).filter(Boolean).map(p => encodeURIComponent(`${p.nom}, ${p.adresse}`));
+    window.open(`https://www.google.com/maps/dir/${pts.join('/')}`, '_blank');
+  }
+
+  // --- EXPORT KML POUR GOOGLE MY MAPS ---
+  function exporterKML() {
+    const slice = prospectsFiltres.slice(0, 1000);
+    const placemarks = slice.map(p => `<Placemark><name><![CDATA[${p.nom}]]></name><description><![CDATA[${p.categorie} - ${p.kg_estimes} kg/an - ${p.adresse}]]></description><Point><coordinates>${p.lon},${p.lat},0</coordinates></Point></Placemark>`).join('');
+    const kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Prospects Normandie</name>${placemarks}</Document></kml>`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([kml], { type: "application/vnd.google-earth.kml+xml" }));
+    a.download = "prospects_normandie.kml";
+    a.click();
+  }
+
+  // --- FLUX ACTIVITÉ ---
+  function afficherFluxActivites() {
+    const noms = ["TOUS", ...Object.values(ANNUAIRE_EQUIPE)];
+    document.getElementById("filtresActiviteEquipe").innerHTML = noms.map(n => `<button class="act-pill ${filtreActAuteur===n?'active':''}" onclick="filtreActAuteur='${n}';afficherFluxActivites()">${n}</button>`).join('');
+    const list = filtreActAuteur === "TOUS" ? activites : activites.filter(a => a.auteur === filtreActAuteur);
+    document.getElementById("fluxActiviteEquipe").innerHTML = list.map(a => `
+      <div class="act-item">
+        <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#6b7280;"><strong>👤 ${a.auteur}</strong><span>${a.date}</span></div>
+        <div style="font-weight:700;cursor:pointer;text-decoration:underline;" onclick="zoomerProspect('${a.siret}')">${a.nomEtab}</div>
+        <div><strong>${a.type}</strong> : ${a.detail}</div>
+      </div>
+    `).join('');
+  }
+
+  function basculerOngletMobile(tab) {
+    const mapP = { prospects: "panelProspects", map: "map", tournees: "panelTournees", activity: "panelActivity" };
+    const mapN = { prospects: "navProspects", map: "navMap", tournees: "navTournees", activity: "navActivity" };
+    Object.keys(mapP).forEach(k => {
+      document.getElementById(mapP[k]).classList.toggle("mobile-active", k === tab);
+      document.getElementById(mapN[k]).classList.toggle("active", k === tab);
+    });
+    if (tab === "map") setTimeout(() => map.invalidateSize(), 120);
+  }
+</script>
+</body>
+</html>
