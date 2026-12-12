@@ -214,7 +214,7 @@ def recuperer_procedures_bodacc():
             "select": "dateparution,registre,jugement,typeavis_lib"
         })
         url = f"https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/exports/json?{params}"
-        req = urllib.request.Request(url, headers={"User-Agent": "ProspectionCafeNormandie/12.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "ProspectionCafeNormandie/12.1"})
         try:
             with urllib.request.urlopen(req, timeout=45) as resp:
                 records = json.loads(resp.read().decode("utf-8"))
@@ -293,7 +293,7 @@ def recuperer_donnees_osm_normandie():
     """
     url = "https://overpass-api.de/api/interpreter"
     data = urllib.parse.urlencode({"data": query}).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers={"User-Agent": "ProspectionCafeNormandie/12.0"})
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": "ProspectionCafeNormandie/12.1"})
     grille_chr = defaultdict(list)
     casernes = []
     loisirs_osm = []
@@ -652,7 +652,7 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
 def interroger_api_insee(params_extra, page=1):
     params = {"etat_administratif": "A", "per_page": 25, "page": page, **params_extra}
     url = "https://recherche-entreprises.api.gouv.fr/search?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "ProspectionCafeNormandie/12.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "ProspectionCafeNormandie/12.1"})
     for tentative in range(3):
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:

@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Normandie CRM — Café & Fresh & Shake</title>
+  <title>Cafés Folliet — CRM Normandie</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="CRM Terrain" />
+  <meta name="apple-mobile-web-app-title" content="CRM Folliet" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#231710" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23231710'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle'%3E☕%3C/text%3E%3C/svg%3E" />
@@ -56,17 +56,40 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
     }
     body.mode-fresh header { background: #134e4a; }
-    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .burger-btn {
       background: rgba(255,255,255,0.14); color: #fff; font-size: 1.2rem; line-height: 1;
       padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); flex-shrink: 0;
     }
-    header h1 { margin: 0; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-logo { height: 26px; width: auto; display: block; object-fit: contain; flex-shrink: 0; }
+    .menu-logo { height: 22px; width: auto; display: block; margin-bottom: 6px; object-fit: contain; }
+    header h1 { margin: 0; font-size: 0.9rem; font-weight: 600; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 560px) {
+      .header-logo { height: 21px; }
+      #mainTitle { display: none; }
+    }
 
     .campaign-switch { display: inline-flex; background: rgba(0,0,0,0.3); padding: 3px; border-radius: 8px; flex-shrink: 0; }
     .camp-btn { padding: 4px 8px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; background: transparent; color: rgba(255,255,255,0.75); }
     .camp-btn.active-cafe { background: var(--coffee-accent); color: #fff; }
     .camp-btn.active-fs { background: #14b8a6; color: #fff; }
+
+    /* BANDEAU STATISTIQUES OBJECTIF PORTES POUSSÉES */
+    .kpi-bar {
+      background: #f3ece4; border-bottom: 1px solid var(--border);
+      padding: 6px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 0.76rem; flex-shrink: 0;
+    }
+    .kpi-title { font-weight: 800; color: var(--coffee-dark); white-space: nowrap; }
+    .kpi-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 0.74rem;
+      border: 1px solid transparent;
+    }
+    .kpi-ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .kpi-warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .kpi-low { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .kpi-sub { font-weight: 500; opacity: 0.85; font-size: 0.71rem; }
 
     /* MENU BURGER */
     .drawer-backdrop {
@@ -307,7 +330,7 @@
 <aside class="side-menu" id="sideMenu">
   <div class="side-menu-header">
     <div>
-      <div style="font-weight:800;font-size:0.98rem;">☕ CRM Normandie</div>
+      <img src="./logo_folliet_blanc.png" alt="Cafés Folliet" class="menu-logo" />
       <div style="font-size:0.78rem;opacity:0.9;margin-top:3px;" id="badgeUser">👤 Non connecté</div>
       <div style="font-size:0.7rem;opacity:0.7;margin-top:2px;" id="badgeDateBase">Chargement...</div>
     </div>
@@ -352,6 +375,7 @@
 <header>
   <div class="header-left">
     <button type="button" class="burger-btn" onclick="ouvrirMenuBurger()" aria-label="Menu">☰</button>
+    <img src="./logo_folliet_blanc.png" alt="Cafés Folliet" class="header-logo" />
     <h1 id="mainTitle">CRM Normandie</h1>
   </div>
   <div class="campaign-switch">
@@ -359,6 +383,12 @@
     <button type="button" id="btnCampFS" class="camp-btn" onclick="setCampagne('FRESH_SHAKE')">🥤 Fresh & Shake</button>
   </div>
 </header>
+
+<!-- BANDEAU STATISTIQUES MENSUELLES (OBJECTIF 2,5 PORTES / JOUR OUVRÉ) -->
+<div class="kpi-bar" id="kpiBar">
+  <span class="kpi-title">📊 Portes poussées :</span>
+  <span style="color:#6b7280;font-size:0.74rem;">Calcul en cours...</span>
+</div>
 
 <div class="filters-wrapper">
   <div class="mobile-filter-toggle" onclick="document.getElementById('filtersPanel').classList.toggle('open')">
@@ -537,6 +567,7 @@
   };
 
   const NOM_RESPONSABLE = "Antoine BENOIST";
+  const OBJECTIF_PORTES_JOUR = 2.5;
 
   const TOUS_DEPTS_NORMANDIE = ["14", "27", "50", "61", "76"];
 
@@ -576,6 +607,16 @@
     "Pas intéressant"
   ];
 
+  const CONCURRENTS_LISTE = [
+    "Café Richard",
+    "Lavazza",
+    "Proxi Boissons",
+    "France Boissons",
+    "Bono",
+    "Segafredo",
+    "Autre"
+  ];
+
   function trouverNomParEmail(email) {
     if (!email) return "Équipe";
     const eLow = email.trim().toLowerCase();
@@ -594,6 +635,7 @@
   let travailParSiret = {};
   let tournees = {};
   let activites = [];
+  let activitesMois = [];
   let tourneeActiveId = "";
   let campagneActive = "CAFE";
   let filtreActAuteur = "TOUS";
@@ -641,6 +683,56 @@
         map.setView([userPos.lat, userPos.lon], 13);
       }
     }, () => alert("Impossible d'obtenir votre position GPS."), { enableHighAccuracy: true });
+  }
+
+  // --- BANDEAU STATISTIQUES MENSUELLES (OBJECTIF 2,5 PORTES / JOUR OUVRÉ) ---
+  function compterJoursOuvresMois() {
+    const now = new Date();
+    const annee = now.getFullYear();
+    const mois = now.getMonth();
+    const jourActuel = now.getDate();
+    let nb = 0;
+    for (let d = 1; d <= jourActuel; d++) {
+      const dow = new Date(annee, mois, d).getDay();
+      if (dow >= 1 && dow <= 5) nb++;
+    }
+    return Math.max(1, nb);
+  }
+
+  function afficherBandeauKPI() {
+    const bar = document.getElementById("kpiBar");
+    if (!bar) return;
+
+    const now = new Date();
+    const nomMois = now.toLocaleDateString('fr-FR', { month: 'long' });
+    const moisCap = nomMois.charAt(0).toUpperCase() + nomMois.slice(1);
+    const joursOuvres = compterJoursOuvresMois();
+
+    // Déduplication : 2 notes le même jour sur le même prospect par le même commercial = 1 porte
+    const portesParAuteur = {};
+    activitesMois.forEach(a => {
+      if (a.type !== "Note" || !a.auteur || !a.siret || !a.ts) return;
+      const dt = new Date(a.ts);
+      const jourCle = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      if (!portesParAuteur[a.auteur]) portesParAuteur[a.auteur] = new Set();
+      portesParAuteur[a.auteur].add(`${jourCle}|${a.siret}`);
+    });
+
+    const isResp = estResponsable(utilisateurActif);
+    const listeAuteurs = isResp
+      ? ["Kevin CAHAGNIER", "Alexandre LEGROUT", ...(portesParAuteur[utilisateurActif]?.size ? [utilisateurActif] : [])]
+      : [utilisateurActif];
+
+    const pillsHtml = listeAuteurs.map(nom => {
+      const nbPortes = portesParAuteur[nom]?.size || 0;
+      const moy = nbPortes / joursOuvres;
+      const cls = moy >= OBJECTIF_PORTES_JOUR ? "kpi-ok" : (moy >= 1.8 ? "kpi-warn" : "kpi-low");
+      const icone = moy >= OBJECTIF_PORTES_JOUR ? "🟢" : (moy >= 1.8 ? "🟠" : "🔴");
+      const labelNom = isResp ? nom.split(" ")[0] : "Mon mois";
+      return `<span class="kpi-pill ${cls}">${icone} ${labelNom} : ${nbPortes} porte${nbPortes > 1 ? 's' : ''} • ${moy.toFixed(1).replace('.', ',')}/j <span class="kpi-sub">(obj. 2,5/j)</span></span>`;
+    }).join('');
+
+    bar.innerHTML = `<span class="kpi-title">📊 ${moisCap} (${joursOuvres} j. ouvré${joursOuvres > 1 ? 's' : ''}) :</span>${pillsHtml}`;
   }
 
   // --- MENU BURGER ---
@@ -692,6 +784,7 @@
     if (appDemarree) return;
     appDemarree = true;
     initMenusFiltres();
+    afficherBandeauKPI();
 
     try {
       const res = await fetch("./prospects.json?v=" + Date.now());
@@ -722,6 +815,15 @@
       activites = [];
       snap.forEach(doc => activites.push(doc.data()));
       afficherFluxActivites();
+    });
+
+    // Requête dédiée au mois en cours pour le compteur de portes poussées
+    const now = new Date();
+    const debutMoisTs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    db.collection("activites").where("ts", ">=", debutMoisTs).onSnapshot(snap => {
+      activitesMois = [];
+      snap.forEach(doc => activitesMois.push(doc.data()));
+      afficherBandeauKPI();
     });
   }
 
@@ -770,6 +872,9 @@
       commentaires: Array.isArray(s.commentaires) ? s.commentaires : [],
       kgOverride: s.kgOverride ?? null,
       chambresOverride: s.chambresOverride ?? null,
+      concurrent: s.concurrent || "",
+      contactNom: s.contactNom || p.dirigeant || "",
+      contactCoord: s.contactCoord || p.tel || "", 
       procedureActive: procTerrain || p.procedure || "",
       flags: {
         terrasse_cc: s.flags?.terrasse_cc ?? !!bf.terrasse_cc,
@@ -961,6 +1066,7 @@
             ${dStr ? `<span class="tag tag-dist">📍 ${dStr}</span>` : ''}
             ${p.categorie === "Hôtels" && ch ? `<span class="tag tag-chambres">🛏️ ${ch} ch.</span>` : ''}
             ${t.attribueA ? `<span class="tag tag-owner">👤 ${t.attribueA}</span>` : ''}
+            ${t.concurrent ? `<span class="tag" style="background:#fee2e2;color:#991b1b;">⚔️ ${t.concurrent}</span>` : ''}
           </div>
           <div class="quick-geo-bar">
             <button class="btn-situer" onclick="zoomerProspect('${p.siret}')">🗺️ Situer</button>
@@ -1007,9 +1113,19 @@
               <label style="color:#991b1b;font-weight:700;"><input type="checkbox" ${t.flags.statut_lj?'checked':''} onchange="majFlag('${p.siret}','statut_lj',this.checked)" /> ⛔ En LJ (-50)</label>
             </div>
             <div class="comments-box">
-              <div style="display:flex;gap:4px;margin-bottom:5px;">
-                <input type="text" id="com-${p.siret}" style="flex:1;padding:4px;font-size:0.74rem;" placeholder="Note (${utilisateurActif})..." onkeydown="if(event.key==='Enter') ajouterCom('${p.siret}')" />
-                <button class="btn-primary btn-sm" onclick="ajouterCom('${p.siret}')">OK</button>
+              <div style="font-size:0.72rem;font-weight:800;color:#92400e;margin-bottom:6px;">📝 Compte-rendu de visite</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;">
+                <select id="vis-conc-${p.siret}" style="padding:5px;font-size:0.73rem;border:1px solid #d1d5db;border-radius:5px;background:#fff;">
+                  <option value="">Concurrent en place...</option>
+                  ${CONCURRENTS_LISTE.map(c => `<option value="${c}" ${t.concurrent===c?'selected':''}>${c}</option>`).join('')}
+                </select>
+                <input type="number" id="vis-kg-${p.siret}" value="${kg}" placeholder="Volume café (kg/an)" style="padding:5px;font-size:0.73rem;border:1px solid #d1d5db;border-radius:5px;" />
+                <input type="text" id="vis-resp-${p.siret}" value="${(t.contactNom||'').replace(/"/g,'&quot;')}" placeholder="Nom du responsable" style="padding:5px;font-size:0.73rem;border:1px solid #d1d5db;border-radius:5px;" />
+                <input type="text" id="vis-coord-${p.siret}" value="${(t.contactCoord||'').replace(/"/g,'&quot;')}" placeholder="Tél ou E-mail" style="padding:5px;font-size:0.73rem;border:1px solid #d1d5db;border-radius:5px;" />
+              </div>
+              <div style="display:flex;gap:4px;margin-bottom:6px;">
+                <input type="text" id="com-${p.siret}" style="flex:1;padding:5px;font-size:0.74rem;border:1px solid #d1d5db;border-radius:5px;" placeholder="Commentaire personnalisé (${utilisateurActif})..." onkeydown="if(event.key==='Enter') ajouterCom('${p.siret}')" />
+                <button class="btn-primary btn-sm" onclick="ajouterCom('${p.siret}')">Valider</button>
               </div>
               ${t.commentaires.map(c => `<div class="comment-item"><strong>${c.date} [${c.auteur}]</strong> : ${c.texte}</div>`).join('')}
             </div>
@@ -1064,15 +1180,38 @@
     }
   }
   function ajouterCom(siret) {
-    const inp = document.getElementById("com-" + siret);
-    const txt = (inp?.value || "").trim();
-    if (!txt) return;
+    const conc = (document.getElementById("vis-conc-" + siret)?.value || "").trim();
+    const kgVal = document.getElementById("vis-kg-" + siret)?.value;
+    const resp = (document.getElementById("vis-resp-" + siret)?.value || "").trim();
+    const coord = (document.getElementById("vis-coord-" + siret)?.value || "").trim();
+    const txt = (document.getElementById("com-" + siret)?.value || "").trim();
+
+    if (!txt && !conc && !resp && !coord) return alert("Renseignez au moins une information ou un commentaire.");
+
     const p = mapProspects.get(siret);
     const t = getTravail(p);
+    const details = [];
+    if (conc) details.push(`Concurrent : ${conc}`);
+    if (kgVal) details.push(`Vol : ${kgVal} kg/an`);
+    if (resp) details.push(`Resp : ${resp}`);
+    if (coord) details.push(`Contact : ${coord}`);
+    if (txt) details.push(txt);
+    const texteFinal = details.join(" • ");
+
     const now = new Date().toLocaleDateString('fr-FR') + " " + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const commentaires = [{ date: now, auteur: utilisateurActif, texte: txt }, ...t.commentaires];
-    sauvegarderProspect(siret, { commentaires, attribueA: t.attribueA || utilisateurActif });
-    enregistrerActivite(siret, p.nom, "Note", txt);
+    const commentaires = [{ date: now, auteur: utilisateurActif, texte: texteFinal }, ...t.commentaires];
+
+    const patch = {
+      commentaires,
+      attribueA: t.attribueA || utilisateurActif,
+      concurrent: conc,
+      contactNom: resp,
+      contactCoord: coord
+    };
+    if (kgVal !== "" && kgVal !== undefined) patch.kgOverride = Math.max(0, parseInt(kgVal, 10));
+
+    sauvegarderProspect(siret, patch);
+    enregistrerActivite(siret, p.nom, "Note", texteFinal);
   }
 
   // --- CARTE CLUSTERING ---
