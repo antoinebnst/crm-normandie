@@ -64,22 +64,15 @@ LIBELLES_EFFECTIFS = {
     "42": "1000-1999 sal.", "51": "2000-4999 sal.", "52": "5000+ sal."
 }
 
-# Grandes villes & pôles urbains majeurs (20 pts Café / 30 pts F&S)
 CP_GRANDES_VILLES = {
-    # Calvados (Caen agglo, Deauville, Trouville, Honfleur, Lisieux, Bayeux)
     "14000", "14120", "14200", "14123", "14800", "14360", "14600", "14100", "14400", "14150",
-    # Eure (Évreux, Vernon, Louviers, Gisors, Bernay, Pont-Audemer)
     "27000", "27200", "27400", "27140", "27300", "27500", "27100",
-    # Manche (Cherbourg, Saint-Lô, Granville, Avranches, Coutances)
     "50100", "50110", "50120", "50130", "50000", "50400", "50300", "50200",
-    # Orne (Alençon, Flers, Argentan, L'Aigle, Bagnoles)
     "61000", "61100", "61200", "61300", "61140",
-    # Seine-Maritime (Rouen agglo, Le Havre agglo, Dieppe, Fécamp, Étretat, Elbeuf)
     "76000", "76100", "76120", "76130", "76140", "76230", "76300", "76600", "76610", "76620",
     "76200", "76400", "76790", "76500", "76190", "76290"
 }
 
-# Villes moyennes & axes passants (10 pts Café / 15 pts F&S)
 CP_VILLES_MOYENNES = {
     "14500", "14700", "14110", "14130", "14160", "14390", "14440", "14530", "14640",
     "27110", "27120", "27130", "27190", "27210", "27310", "27340", "27460", "27600", "27620",
@@ -88,7 +81,6 @@ CP_VILLES_MOYENNES = {
     "76110", "76150", "76160", "76170", "76210", "76240", "76260", "76330", "76360", "76470", "76520"
 }
 
-# Littoral normand (20 pts Café / 30 pts F&S)
 CP_BORD_DE_MER = {
     "14113", "14114", "14117", "14150", "14360", "14390", "14450", "14470",
     "14510", "14520", "14530", "14600", "14640", "14750", "14780", "14800",
@@ -221,9 +213,7 @@ def recuperer_procedures_bodacc():
         try:
             with urllib.request.urlopen(req, timeout=45) as resp:
                 records = json.loads(resp.read().decode("utf-8"))
-            # Tri chronologique pour que le jugement le plus récent prime
             records.sort(key=lambda r: str(r.get("dateparution") or ""))
-            nb_dept = 0
             for rec in records:
                 reg = rec.get("registre")
                 reg_str = " ".join(reg) if isinstance(reg, list) else str(reg or "")
@@ -254,13 +244,11 @@ def recuperer_procedures_bodacc():
                         procedures_par_siren.pop(siren, None)
                     else:
                         procedures_par_siren[siren] = {"type": "LJ", "date": date_j, "detail": nature[:120] or "Liquidation judiciaire"}
-                        nb_dept += 1
                 elif "REDRESSEMENT JUDICIAIRE" in txt or "PLAN DE REDRESSEMENT" in txt:
                     if "EXTINCTION DU PASSIF" in txt or "FIN DE REDRESSEMENT" in txt:
                         procedures_par_siren.pop(siren, None)
                     else:
                         procedures_par_siren[siren] = {"type": "RJ", "date": date_j, "detail": nature[:120] or "Redressement judiciaire"}
-                        nb_dept += 1
                 elif "CLOTURE" in txt or "CLÔTURE" in txt:
                     if "INSUFFISANCE" not in txt:
                         procedures_par_siren.pop(siren, None)
@@ -500,7 +488,6 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
     est_tabac_pmu = any(k in nom_up for k in INDICES_TABAC_PMU)
     est_groupe = any(g in f"{nom_up} {jur_up}" for g in GROUPES_NATIONAUX)
 
-    # Chambres hôtel
     nb_chambres, chambres_estime = 0, False
     if cat_finale == "Hôtels":
         raw_rooms = str((info_osm or {}).get("chambres", "")).strip()
@@ -518,7 +505,6 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
     flag_boulang_snack_parking = (cat_finale == "Boulangerie") and (any(k in texte_complet for k in INDICES_BOULANG_SNACK_PARKING) or rang_eff >= 3)
     flag_ouvert_7j = ("Mo-Su" in osm_horaires) or ("24/7" in osm_horaires) or any(k in nom_up for k in ["ROUTIER", "RELAIS", "7/7", "7J/7"])
 
-    # Détection Labels (auto via nom/OSM)
     lbl_routier = any(k in texte_complet for k in INDICES_ROUTIER)
     lbl_maitre = "MAITRE RESTAURATEUR" in texte_complet or "MAÎTRE RESTAURATEUR" in texte_complet
     lbl_michelin = "MICHELIN" in tags_osm or "BIB GOURMAND" in tags_osm
@@ -527,19 +513,16 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
 
     # --- 1. ESTIMATION VOLUMES RÉELS (KG/AN) ---
     if cat_finale == "Hôtels":
-        # Repère terrain : 30 chambres = 80 à 90 kg/an (~2.8 kg/chambre)
         kg = int(round(nb_chambres * 2.8))
         if flag_hotel_resto:
             kg += 35
         if est_residence:
             kg = max(20, kg // 3)
     elif cat_finale == "Boulangerie":
-        # Repère terrain : 1-2 salariés = 50 kg/an
         kg = {0: 45, 1: 50, 2: 80, 3: 105, 4: 135}.get(rang_eff, 175)
         if flag_boulang_snack_parking:
             kg += 25
     elif cat_finale == "Restaurant":
-        # Repère terrain : ~50 couverts (3-9 sal.) = 90 à 100 kg/an
         kg = {0: 60, 1: 65, 2: 90, 3: 100, 4: 125, 5: 160}.get(rang_eff, 200)
     elif cat_finale == "Brasserie ou Café-Restaurant":
         kg = {0: 100, 1: 110, 2: 145, 3: 165, 4: 200, 5: 240}.get(rang_eff, 280)
@@ -560,8 +543,7 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
         kg += 25
     kg_estimes = max(20, kg)
 
-    # --- 2. SCORE CAFÉ (/100) — SANS CRÉATION RÉCENTE ---
-    # A. Volume (0 à 40 pts)
+    # --- 2. SCORE CAFÉ (/100) ---
     if kg_estimes >= 200:
         pts_vol = 40
     elif kg_estimes >= 150:
@@ -575,7 +557,6 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
     else:
         pts_vol = 6
 
-    # B. Type & Débit (0 à 25 pts)
     base_type = {
         "Brasserie ou Café-Restaurant": 18,
         "EHPAD privé ou Clinique": 15,
@@ -597,15 +578,12 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
         pts_type += 4
     pts_type = min(25, pts_type)
 
-    # C. Zone géographique (Littoral / Grandes villes = 20, Moyennes = 10, Campagne isolée = 0)
     en_littoral_ou_gv = (cp in CP_BORD_DE_MER) or (cp in CP_GRANDES_VILLES)
     en_ville_moy = cp in CP_VILLES_MOYENNES
     pts_zone = 20 if en_littoral_ou_gv else (10 if en_ville_moy else 0)
 
-    # D. Indépendance (0 à 15 pts)
     pts_indep = 3 if est_groupe else 15
 
-    # E. Bonus Labels (plafonné à +15 pts)
     bonus_labels = 0
     if lbl_maitre:
         bonus_labels += 12
@@ -694,7 +672,6 @@ def collecter_prospects():
         avant = len(prospects_par_siret)
         print(f"\n-> Département {code_dept} ({nom_dept})...")
 
-        # Amicales Sapeurs-Pompiers
         data_p = interroger_api_insee({"q": "AMICALE SAPEURS POMPIERS", "departement": code_dept}, page=1)
         for ent in data_p.get("results", []):
             etab = ent.get("siege") or {}
@@ -732,7 +709,6 @@ def collecter_prospects():
                 },
             }
 
-        # Pagination exhaustive par code NAF
         for cible in CIBLES_NAF:
             naf = cible["naf"]
             rang_min = ORDRE_EFFECTIFS.get(cible["effectif_min"], 0)

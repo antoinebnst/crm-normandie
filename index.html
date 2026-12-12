@@ -361,13 +361,7 @@
 
       <div class="multi-dd" id="dd-dept">
         <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-dept', event)">📍 Depts <span id="cnt-dept"></span> ▾</button>
-        <div class="multi-dd-menu" onclick="event.stopPropagation()">
-          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="14" onchange="onMultiChange()" /> 14 - Calvados</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="27" onchange="onMultiChange()" /> 27 - Eure</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="50" onchange="onMultiChange()" /> 50 - Manche</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="61" onchange="onMultiChange()" /> 61 - Orne</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fDept" value="76" onchange="onMultiChange()" /> 76 - Seine-Maritime</label>
-        </div>
+        <div class="multi-dd-menu" id="menuDeptsFilter" onclick="event.stopPropagation()"></div>
       </div>
 
       <input type="text" id="fCP" style="width:72px;" placeholder="CP" oninput="appliquerFiltres()" />
@@ -410,11 +404,12 @@
         <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-statut', event)">📋 Statuts <span id="cnt-statut"></span> ▾</button>
         <div class="multi-dd-menu" onclick="event.stopPropagation()">
           <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="À contacter" onchange="onMultiChange()" /> À contacter</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Contacté" onchange="onMultiChange()" /> Contacté</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Échantillon / Dégustation" onchange="onMultiChange()" /> Échantillon / Dégustation</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Devis envoyé" onchange="onMultiChange()" /> Devis envoyé</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Client gagné" onchange="onMultiChange()" /> ✅ Client gagné</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Pas intéressé" onchange="onMultiChange()" /> ❌ Pas intéressé</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Repasser visiter" onchange="onMultiChange()" /> Repasser visiter</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Échantillonné" onchange="onMultiChange()" /> Échantillonné</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Devis à faire" onchange="onMultiChange()" /> Devis à faire</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="À relancer" onchange="onMultiChange()" /> À relancer</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Très fidèle à la concurrence" onchange="onMultiChange()" /> 🔒 Très fidèle à la concurrence</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fStatut" value="Pas intéressant" onchange="onMultiChange()" /> ❌ Pas intéressant</label>
         </div>
       </div>
 
@@ -433,7 +428,6 @@
       <label class="chip-filter"><input type="checkbox" id="chkLabels" onchange="appliquerFiltres()" /> 🏆 Labellisés / Routiers</label>
       <label class="chip-filter"><input type="checkbox" id="chkTerrasse" onchange="appliquerFiltres()" /> ☀️ Terrasse / C. Cial</label>
       <label class="chip-filter"><input type="checkbox" id="chkHotelResto" onchange="appliquerFiltres()" /> 🏨 Hôtel + Resto</label>
-      <label class="chip-filter"><input type="checkbox" id="chkLibre" onchange="appliquerFiltres()" /> 🔓 Libre contrat</label>
       <label class="chip-filter chip-warn"><input type="checkbox" id="chkMasquerRJ" onchange="appliquerFiltres()" /> 🚫 Masquer RJ / LJ</label>
       <button type="button" class="btn-light btn-sm" onclick="reinitialiserTousFiltres()">↺ Reset</button>
       <div class="stats-bar" id="statsBar">0 prospect</div>
@@ -513,15 +507,38 @@
     measurementId: "G-W6N1E62PHC"
   };
 
-  // Remettez ici vos 3 vraies adresses e-mail Firebase
+  // Remettez ici les 3 vraies adresses e-mail Firebase de votre équipe
   const ANNUAIRE_EQUIPE = {
-    "responsable@votredomaine.fr": "Responsable",
-    "commercial1@votredomaine.fr": "Commercial 1",
-    "commercial2@votredomaine.fr": "Commercial 2"
+    "antoine.bnst@gmail.com": "Antoine BENOIST",
+    "justine.griffon2110@gmail.com": "Kevin CAHAGNIER",
+    "jetrelescavor@gmail.com": "Alexandre LEGROUT"
   };
 
-  // Prénom exact du responsable tel que défini ci-dessus
-  const NOM_RESPONSABLE = "Responsable";
+  const NOM_RESPONSABLE = "Antoine BENOIST";
+
+  const SECTEURS_PAR_COMMERCIAL = {
+    "Kevin CAHAGNIER": ["14", "50", "61"],
+    "Alexandre LEGROUT": ["76", "27"],
+    "Antoine BENOIST": ["14", "27", "50", "61", "76"]
+  };
+
+  const LIBELLES_DEPTS = {
+    "14": "14 - Calvados",
+    "27": "27 - Eure",
+    "50": "50 - Manche",
+    "61": "61 - Orne",
+    "76": "76 - Seine-Maritime"
+  };
+
+  const STATUTS_DISPONIBLES = [
+    "À contacter",
+    "Repasser visiter",
+    "Échantillonné",
+    "Devis à faire",
+    "À relancer",
+    "Très fidèle à la concurrence",
+    "Pas intéressant"
+  ];
 
   firebase.initializeApp(FIREBASE_CONFIG);
   const auth = firebase.auth();
@@ -610,7 +627,10 @@
       document.getElementById("loginError").textContent = "Identifiants incorrects (" + err.code + ")";
     });
   }
-  function seDeconnecter() { fermerMenuBurger(); auth.signOut(); }
+  function seDeconnecter() {
+    fermerMenuBurger();
+    auth.signOut().then(() => location.reload());
+  }
 
   auth.onAuthStateChanged(user => {
     if (user) {
@@ -628,7 +648,7 @@
   async function demarrerApplication() {
     if (appDemarree) return;
     appDemarree = true;
-    initMenuCommerciaux();
+    initMenusFiltres();
 
     try {
       const res = await fetch("./prospects.json?v=" + Date.now());
@@ -662,12 +682,17 @@
     });
   }
 
-  function initMenuCommerciaux() {
+  function initMenusFiltres() {
     const noms = Object.values(ANNUAIRE_EQUIPE);
     document.getElementById("menuUsersFilter").innerHTML = `
       <label class="multi-dd-item"><input type="checkbox" name="fUser" value="__NONE__" onchange="onMultiChange()" /> <em>Non attribué</em></label>
       ${noms.map(n => `<label class="multi-dd-item"><input type="checkbox" name="fUser" value="${n}" onchange="onMultiChange()" /> ${n}</label>`).join('')}
     `;
+
+    const deptsAutorises = SECTEURS_PAR_COMMERCIAL[utilisateurActif] || ["14", "27", "50", "61", "76"];
+    document.getElementById("menuDeptsFilter").innerHTML = deptsAutorises.map(d =>
+      `<label class="multi-dd-item"><input type="checkbox" name="fDept" value="${d}" onchange="onMultiChange()" /> ${LIBELLES_DEPTS[d] || d}</label>`
+    ).join('');
   }
 
   function enregistrerActivite(siret, nomEtab, type, detail) {
@@ -691,9 +716,13 @@
     const s = travailParSiret[p.siret] || {};
     const bf = p.flags || {};
     const procTerrain = s.flags?.statut_lj ? "LJ" : (s.flags?.statut_rj ? "RJ" : "");
+    const attribDefaut = ["14", "50", "61"].includes(p.dept)
+      ? "Kevin CAHAGNIER"
+      : (["76", "27"].includes(p.dept) ? "Alexandre LEGROUT" : "");
+
     return {
       statut: s.statut || "À contacter",
-      attribueA: s.attribueA || "",
+      attribueA: s.attribueA || attribDefaut,
       dernierTs: s.dernierTs || 0,
       commentaires: Array.isArray(s.commentaires) ? s.commentaires : [],
       kgOverride: s.kgOverride ?? null,
@@ -721,7 +750,6 @@
     let base = campagneActive === "FRESH_SHAKE" ? (p.score_fs ?? p.score ?? 0) : (p.score ?? 0);
     const bf = p.flags || {};
 
-    // Bonus labels cochés sur le terrain (en plus de ceux déjà détectés en Python)
     if (campagneActive === "CAFE") {
       let bonusTerrain = 0;
       if (t.flags.maitre_restaurateur && !bf.maitre_restaurateur) bonusTerrain += 12;
@@ -732,13 +760,11 @@
       base += Math.min(15, bonusTerrain);
     }
 
-    // Recalcul contrat terrain
     if (t.flags.contrat_libre && !bf.contrat_libre) base += 15;
     if (t.flags.contrat_bloque) base -= 30;
 
-    // Malus RJ / LJ (BODACC ou terrain)
     if (t.procedureActive === "RJ" || t.procedureActive === "LJ") {
-      if (!p.procedure) base -= 50; // Si ajouté sur le terrain
+      if (!p.procedure) base -= 50;
       base = Math.min(15, base);
     }
     return Math.max(0, Math.min(100, Math.round(base)));
@@ -795,10 +821,15 @@
     const reqLabels = document.getElementById("chkLabels").checked;
     const reqTer = document.getElementById("chkTerrasse").checked;
     const reqHR = document.getElementById("chkHotelResto").checked;
-    const reqLibre = document.getElementById("chkLibre").checked;
     const masquerRJ = document.getElementById("chkMasquerRJ").checked;
 
+    const deptsAutorises = SECTEURS_PAR_COMMERCIAL[utilisateurActif] || ["14", "27", "50", "61", "76"];
+    let totalSecteur = 0;
+
     prospectsFiltres = baseProspects.filter(p => {
+      if (!deptsAutorises.includes(p.dept)) return false;
+      totalSecteur++;
+
       const t = getTravail(p);
       const kg = t.kgOverride !== null ? t.kgOverride : (p.kg_estimes || 0);
       const ch = t.chambresOverride !== null ? t.chambresOverride : (p.nb_chambres || 0);
@@ -814,7 +845,6 @@
       if (chR.length && (!ch || !chR.some(r => r==="1-29"?ch<30 : r==="30-59"?(ch>=30&&ch<60) : r==="60-99"?(ch>=60&&ch<100) : ch>=100))) return false;
       if (reqTer && !t.flags.terrasse_cc) return false;
       if (reqHR && !t.flags.hotel_resto) return false;
-      if (reqLibre && !t.flags.contrat_libre) return false;
       if (q) {
         const blob = `${p.nom} ${p.nom_juridique||''} ${p.ville} ${p.cp} ${p.adresse} ${t.procedureActive} ${t.commentaires.map(c=>c.texte).join(' ')}`.toLowerCase();
         if (!blob.includes(q)) return false;
@@ -833,7 +863,7 @@
       return getScoreActif(b, tb) - getScoreActif(a, ta);
     });
 
-    document.getElementById("statsBar").textContent = `${prospectsFiltres.length} / ${baseProspects.length}`;
+    document.getElementById("statsBar").textContent = `${prospectsFiltres.length} / ${totalSecteur}`;
     document.getElementById("mobileCountBadge").textContent = prospectsFiltres.length;
     document.getElementById("menuCountProspects").textContent = prospectsFiltres.length;
     afficherCartes();
@@ -874,430 +904,4 @@
             <span class="score-pill ${clsPot}">${score}/100</span>
           </div>
 
-          ${proc ? `<div class="alert-proc-box">${proc === "LJ" ? "⛔ LIQUIDATION JUDICIAIRE" : "⚠️ REDRESSEMENT JUDICIAIRE"}${p.procedure_date ? ` (${p.procedure_date})` : ""}${p.procedure_detail ? ` — ${p.procedure_detail}` : ""}</div>` : ""}
-
-          <div class="meta-tags">
-            ${t.flags.fresh_shake ? `<span class="tag tag-fs">🥤 Fresh & Shake</span>` : ''}
-            ${t.flags.maitre_restaurateur ? `<span class="tag tag-label">🏆 Maître Restaurateur</span>` : ''}
-            ${t.flags.routier ? `<span class="tag tag-label">🚛 Routier</span>` : ''}
-            ${t.flags.michelin ? `<span class="tag tag-label">⭐ Michelin / Bib</span>` : ''}
-            ${t.flags.gault_millau ? `<span class="tag tag-label">🍽️ Gault & Millau</span>` : ''}
-            ${t.flags.routard ? `<span class="tag tag-label">🎒 Routard</span>` : ''}
-            <span class="tag">${p.categorie}</span>
-            <span class="tag tag-vol">~${kg} kg/an</span>
-            ${dStr ? `<span class="tag tag-dist">📍 ${dStr}</span>` : ''}
-            ${p.categorie === "Hôtels" && ch ? `<span class="tag tag-chambres">🛏️ ${ch} ch.</span>` : ''}
-            ${t.attribueA ? `<span class="tag tag-owner">👤 ${t.attribueA}</span>` : ''}
-          </div>
-          <div class="quick-geo-bar">
-            <button class="btn-situer" onclick="zoomerProspect('${p.siret}')">🗺️ Situer</button>
-            <a class="btn-gps" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank">🧭 GPS</a>
-            ${p.tel ? `<a class="btn-tel" href="tel:${p.tel}">📞 Appeler</a>` : ''}
-            ${p.site ? `<a class="btn-tel" href="${p.site.startsWith('http')?p.site:'https://'+p.site}" target="_blank">🌐 Site</a>` : ''}
-          </div>
-          <div style="display:flex;gap:5px;justify-content:space-between;align-items:center;">
-            <select style="font-size:0.73rem;padding:4px;border-radius:6px;border:1px solid #ccc;" onchange="majStatut('${p.siret}', this.value)">
-              ${["À contacter","Contacté","Échantillon / Dégustation","Devis envoyé","Client gagné","Pas intéressé"].map(s => `<option value="${s}" ${t.statut===s?'selected':''}>${s}</option>`).join('')}
-            </select>
-            <div style="display:flex;gap:4px;">
-              <button class="btn-light btn-sm" onclick="toggleDrawer('${p.siret}')">⚙️ Suivi (${t.commentaires.length})</button>
-              <button class="${dansT ? 'btn-green' : 'btn-primary'} btn-sm" onclick="basculerDansTournee('${p.siret}')">${dansT ? '✓ Tournée' : '+ Tournée'}</button>
-            </div>
-          </div>
-          <div class="drawer ${estOuvert ? 'open' : ''}">
-            <div class="photo-box" id="photo-${p.siret}"><span style="font-size:0.72rem;color:#64748b;">Chargement photo...</span></div>
-            <div class="edit-metrics">
-              <label>👤 Commercial :
-                <select onchange="majAttribution('${p.siret}', this.value)">
-                  <option value="">Non attribué</option>
-                  ${nomsEquipe.map(n => `<option value="${n}" ${t.attribueA===n?'selected':''}>${n}</option>`).join('')}
-                </select>
-              </label>
-              <label>☕ Kg/an : <input type="number" style="width:60px;" value="${kg}" onchange="majKg('${p.siret}', this.value)" /></label>
-            </div>
-            <div class="crit-grid">
-              <div class="crit-section-lbl">Qualification & Contrat</div>
-              <label><input type="checkbox" ${t.flags.contrat_libre?'checked':''} onchange="majFlag('${p.siret}','contrat_libre',this.checked)" /> 🔓 Libre contrat (+15)</label>
-              <label><input type="checkbox" ${t.flags.contrat_bloque?'checked':''} onchange="majFlag('${p.siret}','contrat_bloque',this.checked)" /> 🔒 Sous contrat (-30)</label>
-              <label><input type="checkbox" ${t.flags.fresh_shake?'checked':''} onchange="majFlag('${p.siret}','fresh_shake',this.checked)" /> 🥤 Fresh & Shake</label>
-              <label><input type="checkbox" ${t.flags.terrasse_cc?'checked':''} onchange="majFlag('${p.siret}','terrasse_cc',this.checked)" /> ☀️ Terrasse / C. Cial</label>
-
-              <div class="crit-section-lbl">Labels & Guides (Bonus)</div>
-              <label><input type="checkbox" ${t.flags.maitre_restaurateur?'checked':''} onchange="majFlag('${p.siret}','maitre_restaurateur',this.checked)" /> 🏆 Maître Restaurateur</label>
-              <label><input type="checkbox" ${t.flags.routier?'checked':''} onchange="majFlag('${p.siret}','routier',this.checked)" /> 🚛 Relais / Routier</label>
-              <label><input type="checkbox" ${t.flags.michelin?'checked':''} onchange="majFlag('${p.siret}','michelin',this.checked)" /> ⭐ Michelin / Bib</label>
-              <label><input type="checkbox" ${t.flags.gault_millau?'checked':''} onchange="majFlag('${p.siret}','gault_millau',this.checked)" /> 🍽️ Gault & Millau</label>
-              <label><input type="checkbox" ${t.flags.routard?'checked':''} onchange="majFlag('${p.siret}','routard',this.checked)" /> 🎒 Guide du Routard</label>
-
-              <div class="crit-section-lbl" style="color:#dc2626;">Alerte Financière (Terrain)</div>
-              <label style="color:#dc2626;font-weight:700;"><input type="checkbox" ${t.flags.statut_rj?'checked':''} onchange="majFlag('${p.siret}','statut_rj',this.checked)" /> ⚠️ En RJ (-50)</label>
-              <label style="color:#991b1b;font-weight:700;"><input type="checkbox" ${t.flags.statut_lj?'checked':''} onchange="majFlag('${p.siret}','statut_lj',this.checked)" /> ⛔ En LJ (-50)</label>
-            </div>
-            <div class="comments-box">
-              <div style="display:flex;gap:4px;margin-bottom:5px;">
-                <input type="text" id="com-${p.siret}" style="flex:1;padding:4px;font-size:0.74rem;" placeholder="Note (${utilisateurActif})..." onkeydown="if(event.key==='Enter') ajouterCom('${p.siret}')" />
-                <button class="btn-primary btn-sm" onclick="ajouterCom('${p.siret}')">OK</button>
-              </div>
-              ${t.commentaires.map(c => `<div class="comment-item"><strong>${c.date} [${c.auteur}]</strong> : ${c.texte}</div>`).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    slice.forEach(p => { if (ouvertsSet.has(p.siret)) chargerPhoto(p); });
-  }
-
-  async function chargerPhoto(p) {
-    const box = document.getElementById("photo-" + p.siret);
-    if (!box) return;
-    const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}`;
-    if (cachePhotos[p.siret] === undefined) {
-      try {
-        const res = await fetch(`https://api.panoramax.xyz/api/search?place_position=${p.lon},${p.lat}&place_distance=0-50&limit=1`);
-        const d = await res.json();
-        cachePhotos[p.siret] = d.features?.[0]?.assets?.sd?.href || "";
-      } catch { cachePhotos[p.siret] = ""; }
-    }
-    box.innerHTML = cachePhotos[p.siret]
-      ? `<img src="${cachePhotos[p.siret]}" /><a href="${svUrl}" target="_blank" style="font-size:0.72rem;color:#c87d4b;font-weight:700;">Ouvrir Street View →</a>`
-      : `<a href="${svUrl}" target="_blank" style="font-size:0.73rem;color:#c87d4b;font-weight:700;">👁️ Voir façade sur Google Street View →</a>`;
-  }
-
-  function toggleDrawer(siret) { ouvertsSet.has(siret) ? ouvertsSet.delete(siret) : ouvertsSet.add(siret); afficherCartes(); }
-  function majStatut(siret, statut) {
-    const p = mapProspects.get(siret);
-    const t = getTravail(p);
-    sauvegarderProspect(siret, { statut, attribueA: t.attribueA || utilisateurActif });
-    enregistrerActivite(siret, p.nom, "Statut", `Passé en « ${statut} »`);
-  }
-  function majAttribution(siret, attribueA) {
-    const p = mapProspects.get(siret);
-    sauvegarderProspect(siret, { attribueA });
-    enregistrerActivite(siret, p.nom, "Attribution", attribueA || "Retirée");
-  }
-  function majKg(siret, val) {
-    const p = mapProspects.get(siret);
-    const kg = Math.max(0, parseInt(val || "0", 10));
-    sauvegarderProspect(siret, { kgOverride: kg });
-    enregistrerActivite(siret, p.nom, "Volume", `${kg} kg/an`);
-  }
-  function majFlag(siret, key, checked) {
-    const p = mapProspects.get(siret);
-    const flags = { ...getTravail(p).flags, [key]: checked };
-    sauvegarderProspect(siret, { flags });
-    if (key === "statut_rj" || key === "statut_lj") {
-      enregistrerActivite(siret, p.nom, "Alerte", `${key === "statut_lj" ? "LJ" : "RJ"} ${checked ? "signalé" : "retiré"}`);
-    }
-  }
-  function ajouterCom(siret) {
-    const inp = document.getElementById("com-" + siret);
-    const txt = (inp?.value || "").trim();
-    if (!txt) return;
-    const p = mapProspects.get(siret);
-    const t = getTravail(p);
-    const now = new Date().toLocaleDateString('fr-FR') + " " + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const commentaires = [{ date: now, auteur: utilisateurActif, texte: txt }, ...t.commentaires];
-    sauvegarderProspect(siret, { commentaires, attribueA: t.attribueA || utilisateurActif });
-    enregistrerActivite(siret, p.nom, "Note", txt);
-  }
-
-  // --- CARTE CLUSTERING ---
-  function afficherCarteCluster() {
-    markersCluster.clearLayers();
-    Object.keys(markersBySiret).forEach(k => delete markersBySiret[k]);
-    if (isolerTourneeMode) return;
-
-    const etapesActives = tournees[tourneeActiveId]?.etapes || [];
-    const markers = prospectsFiltres.map(p => {
-      const t = getTravail(p);
-      const score = getScoreActif(p, t);
-      const m = L.marker([p.lat, p.lon]);
-      const dansT = etapesActives.includes(p.siret);
-      const procHtml = t.procedureActive
-        ? `<div style="background:#dc2626;color:#fff;font-weight:800;padding:2px 6px;border-radius:4px;margin-bottom:4px;display:inline-block;">${t.procedureActive === "LJ" ? "⛔ LIQUIDATION JUDICIAIRE" : "⚠️ REDRESSEMENT JUDICIAIRE"}</div><br/>`
-        : "";
-      m.bindPopup(`
-        <div style="min-width:190px;">
-          ${procHtml}
-          <strong>${p.nom}</strong> (${score}/100)<br/>
-          <small>${p.categorie} • ~${t.kgOverride ?? p.kg_estimes} kg/an</small><br/>
-          <small style="color:#6b7280;">${p.adresse || p.ville}</small>
-          <div style="display:flex;gap:5px;margin-top:8px;">
-            <button onclick="basculerDansTournee('${p.siret}')" style="flex:1;background:${dansT ? '#dc2626' : '#c87d4b'};color:#fff;border:none;padding:5px 7px;border-radius:5px;font-weight:700;">
-              ${dansT ? '✕ Retirer' : '+ Tournée'}
-            </button>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;padding:5px 8px;border-radius:5px;font-weight:700;">🧭 GPS</a>
-          </div>
-        </div>
-      `);
-      markersBySiret[p.siret] = m;
-      return m;
-    });
-    markersCluster.addLayers(markers);
-  }
-
-  function zoomerProspect(siret) {
-    const p = mapProspects.get(siret);
-    if (!p) return;
-    if (isolerTourneeMode) { isolerTourneeMode = false; majBoutonIsoler(); afficherCarteCluster(); }
-    basculerOngletMobile('map');
-    setTimeout(() => {
-      const m = markersBySiret[siret];
-      if (m) {
-        markersCluster.zoomToShowLayer(m, () => { map.setView([p.lat, p.lon], 17); m.openPopup(); });
-      } else {
-        map.setView([p.lat, p.lon], 17);
-      }
-    }, 150);
-  }
-
-  // --- VISUALISATION TOURNÉE SUR CARTE ---
-  function dessinerTourneeSurCarte() {
-    tourneeLayer.clearLayers();
-    const banner = document.getElementById("mapTourBanner");
-    const t = tournees[tourneeActiveId];
-    if (!t || !t.etapes || t.etapes.length === 0) {
-      banner.classList.remove("visible");
-      return;
-    }
-
-    const isResp = t.isResponsable || t.auteur === NOM_RESPONSABLE;
-    const color = isResp ? "#dc2626" : "#16a34a";
-    banner.style.borderLeftColor = color;
-    banner.classList.add("visible");
-
-    const coords = [];
-    let totalKm = 0;
-    t.etapes.forEach((siret, idx) => {
-      const p = mapProspects.get(siret);
-      if (!p) return;
-      if (coords.length > 0) {
-        const prev = coords[coords.length - 1];
-        totalKm += distKm(prev[0], prev[1], p.lat, p.lon);
-      }
-      coords.push([p.lat, p.lon]);
-
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="tour-pin ${isResp ? 'resp' : ''}">${idx + 1}</div>`,
-        iconSize: [28, 28], iconAnchor: [14, 14]
-      });
-      L.marker([p.lat, p.lon], { icon, zIndexOffset: 1000 })
-        .bindPopup(`
-          <strong>Étape ${idx + 1} : ${p.nom}</strong><br/>
-          <small>${p.adresse || p.ville}</small>
-          <div style="display:flex;gap:5px;margin-top:7px;">
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;padding:4px 8px;border-radius:5px;font-weight:700;">🧭 GPS</a>
-            <button onclick="retirerEtape('${p.siret}')" style="background:#fee2e2;color:#b91c1c;border:none;padding:4px 8px;border-radius:5px;font-weight:700;">Retirer</button>
-          </div>
-        `).addTo(tourneeLayer);
-    });
-
-    if (coords.length >= 2) {
-      L.polyline(coords, { color, weight: 4, opacity: 0.85, dashArray: "8, 8" }).addTo(tourneeLayer);
-    }
-
-    document.getElementById("mapTourTitle").textContent = `${isResp ? '👔' : '🚗'} ${t.nom}`;
-    document.getElementById("mapTourInfo").textContent = `${coords.length} étape(s) • ~${Math.round(totalKm * 1.25)} km estimés • Par ${t.auteur || 'Équipe'}`;
-  }
-
-  function centrerSurTournee() {
-    const t = tournees[tourneeActiveId];
-    if (!t || !t.etapes.length) return;
-    const pts = t.etapes.map(s => mapProspects.get(s)).filter(Boolean).map(p => [p.lat, p.lon]);
-    if (pts.length) map.fitBounds(pts, { padding: [55, 55], maxZoom: 15 });
-  }
-
-  function voirTourneeSurCarte(isoler = false) {
-    isolerTourneeMode = isoler;
-    majBoutonIsoler();
-    basculerOngletMobile("map");
-    afficherCarteCluster();
-    dessinerTourneeSurCarte();
-    setTimeout(centrerSurTournee, 180);
-  }
-
-  function toggleIsolerTournee() {
-    isolerTourneeMode = !isolerTourneeMode;
-    majBoutonIsoler();
-    afficherCarteCluster();
-  }
-  function majBoutonIsoler() {
-    const btn = document.getElementById("btnIsolerTournee");
-    btn.textContent = isolerTourneeMode ? "🌍 Tout afficher" : "👁️ Isoler";
-    btn.className = isolerTourneeMode ? "btn-primary btn-sm" : "btn-light btn-sm";
-  }
-
-  // --- GESTION DES TOURNÉES ---
-  function creerTournee() {
-    const nom = prompt(`Nom de la tournée (créée par ${utilisateurActif}) :`);
-    if (!nom || !nom.trim()) return;
-    const isResp = utilisateurActif === NOM_RESPONSABLE;
-    db.collection("tournees").add({ nom: nom.trim(), auteur: utilisateurActif, isResponsable: isResp, etapes: [] }).then(ref => {
-      tourneeActiveId = ref.id;
-      fermerMenuBurger();
-      basculerOngletMobile("tournees");
-    });
-  }
-  function supprimerTournee() {
-    if (!tourneeActiveId || !confirm("Supprimer cette tournée ?")) return;
-    db.collection("tournees").doc(tourneeActiveId).delete();
-  }
-  function changerTournee() {
-    tourneeActiveId = document.getElementById("selectTournee").value;
-    rafraichirTournees();
-  }
-  function basculerDansTournee(siret) {
-    if (!tourneeActiveId) return alert("Créez d'abord une tournée via le menu ☰.");
-    const t = tournees[tourneeActiveId];
-    if (!t) return;
-    const deja = t.etapes.includes(siret);
-    const etapes = deja ? t.etapes.filter(s => s !== siret) : [...t.etapes, siret];
-    db.collection("tournees").doc(tourneeActiveId).update({ etapes });
-    const p = mapProspects.get(siret);
-    if (p && !deja) enregistrerActivite(siret, p.nom, "Tournée", `Ajouté à « ${t.nom} »`);
-  }
-  function retirerEtape(siret) {
-    const t = tournees[tourneeActiveId];
-    if (!t) return;
-    db.collection("tournees").doc(tourneeActiveId).update({ etapes: t.etapes.filter(s => s !== siret) });
-  }
-  function deplacerEtape(idx, delta) {
-    const t = tournees[tourneeActiveId];
-    if (!t) return;
-    const cible = idx + delta;
-    if (cible < 0 || cible >= t.etapes.length) return;
-    const etapes = [...t.etapes];
-    [etapes[idx], etapes[cible]] = [etapes[cible], etapes[idx]];
-    db.collection("tournees").doc(tourneeActiveId).update({ etapes });
-  }
-
-  function rafraichirTournees() {
-    const ids = Object.keys(tournees);
-    const respIds = ids.filter(id => tournees[id].isResponsable || tournees[id].auteur === NOM_RESPONSABLE);
-    const commIds = ids.filter(id => !respIds.includes(id));
-
-    document.getElementById("menuTourneesResp").innerHTML = respIds.length
-      ? respIds.map(id => {
-          const t = tournees[id];
-          return `<div class="menu-row">
-            <button class="menu-item ${id===tourneeActiveId?'active':''}" onclick="ouvrirTourneeDepuisMenu('${id}', false)">
-              <div><div>${t.nom}</div><div class="menu-item-sub">Par ${t.auteur || NOM_RESPONSABLE}</div></div>
-              <span class="menu-badge">${t.etapes.length}</span>
-            </button>
-            <button class="menu-map-btn" title="Voir sur la carte" onclick="ouvrirTourneeDepuisMenu('${id}', true)">🗺️</button>
-          </div>`;
-        }).join('')
-      : `<div class="menu-empty">Aucune tournée du responsable.</div>`;
-
-    document.getElementById("menuTourneesComm").innerHTML = commIds.length
-      ? commIds.map(id => {
-          const t = tournees[id];
-          return `<div class="menu-row">
-            <button class="menu-item ${id===tourneeActiveId?'active':''}" onclick="ouvrirTourneeDepuisMenu('${id}', false)">
-              <div><div>${t.nom}</div><div class="menu-item-sub">Par ${t.auteur || 'Commercial'}</div></div>
-              <span class="menu-badge">${t.etapes.length}</span>
-            </button>
-            <button class="menu-map-btn" title="Voir sur la carte" onclick="ouvrirTourneeDepuisMenu('${id}', true)">🗺️</button>
-          </div>`;
-        }).join('')
-      : `<div class="menu-empty">Aucune tournée commerciale.</div>`;
-
-    const sel = document.getElementById("selectTournee");
-    sel.innerHTML = `
-      <optgroup label="👔 Tournées du Responsable">
-        ${respIds.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} (${tournees[id].etapes.length})</option>`).join('')}
-      </optgroup>
-      <optgroup label="🚗 Tournées des Commerciaux">
-        ${commIds.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} — ${tournees[id].auteur} (${tournees[id].etapes.length})</option>`).join('')}
-      </optgroup>
-    `;
-
-    const t = tournees[tourneeActiveId];
-    const div = document.getElementById("listeEtapesTournee");
-    if (!t) {
-      document.getElementById("tourneeMetaAuteur").textContent = "";
-      document.getElementById("resumeTournee").textContent = "";
-      div.innerHTML = "<div style='font-size:0.78rem;color:#6b7280;text-align:center;padding:15px;'>Créez une tournée pour commencer.</div>";
-      dessinerTourneeSurCarte();
-      return;
-    }
-    const isResp = t.isResponsable || t.auteur === NOM_RESPONSABLE;
-    document.getElementById("tourneeMetaAuteur").textContent = `${isResp ? '👔 Responsable' : '🚗 Commercial'} : ${t.auteur || 'Équipe'}`;
-
-    let kgTot = 0;
-    div.innerHTML = t.etapes.map((s, i) => {
-      const p = mapProspects.get(s);
-      if (!p) return "";
-      kgTot += p.kg_estimes || 0;
-      return `<div class="etape-item">
-        <span class="etape-badge ${isResp ? 'resp' : ''}">${i+1}</span>
-        <div style="flex:1;cursor:pointer;" onclick="zoomerProspect('${p.siret}')">
-          <strong>${p.nom}</strong><br/><span style="color:#6b7280;">${p.cp} ${p.ville}</span>
-        </div>
-        <div style="display:flex;gap:3px;">
-          <button class="btn-light btn-sm" onclick="deplacerEtape(${i},-1)">▲</button>
-          <button class="btn-light btn-sm" onclick="deplacerEtape(${i},1)">▼</button>
-          <button class="btn-danger btn-sm" onclick="retirerEtape('${s}')">✕</button>
-        </div>
-      </div>`;
-    }).join('');
-    document.getElementById("resumeTournee").textContent = `${t.etapes.length} étape(s) • ~${kgTot} kg/an`;
-    dessinerTourneeSurCarte();
-    afficherCartes();
-    afficherCarteCluster();
-  }
-
-  function ouvrirGoogleMaps() {
-    const t = tournees[tourneeActiveId];
-    if (!t || !t.etapes.length) return alert("Tournée vide.");
-    const pts = t.etapes.slice(0, 10).map(s => mapProspects.get(s)).filter(Boolean).map(p => `${p.lat},${p.lon}`);
-    window.open(`https://www.google.com/maps/dir/${pts.join('/')}`, '_blank');
-  }
-
-  function exporterKML() {
-    const slice = prospectsFiltres.slice(0, 1000);
-    const placemarks = slice.map(p => `<Placemark><name><![CDATA[${p.nom}]]></name><description><![CDATA[${p.categorie} - ${p.kg_estimes} kg/an - ${p.adresse}]]></description><Point><coordinates>${p.lon},${p.lat},0</coordinates></Point></Placemark>`).join('');
-    const kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Prospects Normandie</name>${placemarks}</Document></kml>`;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([kml], { type: "application/vnd.google-earth.kml+xml" }));
-    a.download = "prospects_normandie.kml";
-    a.click();
-  }
-
-  function afficherFluxActivites() {
-    const noms = ["TOUS", ...Object.values(ANNUAIRE_EQUIPE)];
-    document.getElementById("filtresActiviteEquipe").innerHTML = noms.map(n => `<button class="act-pill ${filtreActAuteur===n?'active':''}" onclick="filtreActAuteur='${n}';afficherFluxActivites()">${n}</button>`).join('');
-    const list = filtreActAuteur === "TOUS" ? activites : activites.filter(a => a.auteur === filtreActAuteur);
-    document.getElementById("fluxActiviteEquipe").innerHTML = list.map(a => `
-      <div class="act-item">
-        <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#6b7280;"><strong>👤 ${a.auteur}</strong><span>${a.date}</span></div>
-        <div style="font-weight:700;cursor:pointer;text-decoration:underline;" onclick="zoomerProspect('${a.siret}')">${a.nomEtab}</div>
-        <div><strong>${a.type}</strong> : ${a.detail}</div>
-      </div>
-    `).join('');
-  }
-
-  function basculerOngletMobile(tab) {
-    ongletActif = tab;
-    const mapP = { prospects: "panelProspects", map: "mapContainer", tournees: "panelTournees", activity: "panelActivity" };
-    const mapN = { prospects: "navProspects", map: "navMap", tournees: "navTournees", activity: "navActivity" };
-    Object.keys(mapP).forEach(k => {
-      document.getElementById(mapP[k]).classList.toggle("mobile-active", k === tab);
-      document.getElementById(mapN[k]).classList.toggle("active", k === tab);
-    });
-    const fab = document.getElementById("mobileFab");
-    if (tab === "prospects") { fab.textContent = "🗺️ Voir sur la carte"; fab.classList.add("show"); }
-    else if (tab === "map") { fab.textContent = "📋 Retour liste"; fab.classList.add("show"); }
-    else { fab.classList.remove("show"); }
-
-    if (tab === "map") setTimeout(() => map.invalidateSize(), 120);
-  }
-
-  function basculerFabCarteListe() {
-    basculerOngletMobile(ongletActif === "map" ? "prospects" : "map");
-  }
-</script>
-</body>
-</html>
+          ${proc ? `<div class="
