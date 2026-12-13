@@ -855,6 +855,7 @@ def recuperer_donnees_osm_normandie():
     print(f"-> Total OSM : {nb_chr_total} points CHR, {len(casernes)} casernes et {len(loisirs_osm)} sites de loisirs.")
     return grille_chr, casernes, loisirs_osm
 
+
 def osm_compatible_categorie(pt, categorie):
     if not categorie:
         return False
@@ -1163,6 +1164,7 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
         score_cafe, score_fs, cat_finale, kg_estimes, nb_chambres, chambres_estime,
         est_fs, raison_fs, proc_type, proc_date, proc_detail, flags
     )
+
 
 def interroger_api_insee(params_extra, page=1):
     params = {"etat_administratif": "A", "per_page": 25, "page": page, **params_extra}
