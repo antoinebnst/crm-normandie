@@ -82,6 +82,7 @@
     .btn-ghost { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
     .btn-ghost:hover { background: #f2ece9; }
     .btn-danger-soft { background: #fee2e2; color: #b91c1c; }
+    .btn-danger-solid { background: #dc2626; color: #fff; }
     .btn-sm { padding: 6px 10px; font-size: 0.74rem; border-radius: 8px; }
     .icon-svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
     .icon-sm { width: 14px; height: 14px; }
@@ -667,16 +668,16 @@
   </div>
 </div>
 
-<!-- ÉCRAN ACCÈS DÉSACTIVÉ -->
+<!-- ÉCRAN ACCÈS DÉSACTIVÉ / SUPPRIMÉ -->
 <div id="blockedScreen">
   <div class="login-card">
     <div class="login-card-header">
       <img src="./logo_folliet_blanc.png" alt="Cafés Folliet" class="login-logo" />
     </div>
     <div class="login-card-body">
-      <h2 style="margin:0 0 8px;color:#991b1b;font-size:1.15rem;font-weight:800;">Accès désactivé</h2>
+      <h2 style="margin:0 0 8px;color:#991b1b;font-size:1.15rem;font-weight:800;">Accès non autorisé</h2>
       <p style="font-size:0.85rem;color:#52525b;margin:0 0 18px;line-height:1.45;">
-        Votre accès à l'application CRM Folliet a été suspendu par l'administrateur.<br/>
+        Votre accès à l'application CRM Folliet n'est pas actif ou a été retiré par l'administrateur.<br/>
         Contactez votre responsable commercial si besoin.
       </p>
       <button class="btn-danger-soft" style="width:100%;padding:12px;" onclick="seDeconnecter()">Se déconnecter</button>
@@ -691,7 +692,7 @@
     <div class="sheet-header">
       <div>
         <strong style="font-size:1.05rem;color:var(--brand);">Administration — Équipe & Accès</strong>
-        <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Ajoutez des participants, choisissez leurs départements ou coupez un accès</div>
+        <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Ajoutez, modifiez, suspendez ou supprimez les participants directement ici</div>
       </div>
       <button type="button" class="sheet-close" onclick="fermerModalAdmin()">✕</button>
     </div>
@@ -1198,6 +1199,8 @@
     measurementId: "G-W6N1E62PHC"
   };
 
+  // Seul le compte administrateur principal est défini par défaut.
+  // Tous les autres participants sont ajoutés, modifiés ou supprimés depuis l'application.
   const ADMIN_EMAILS = ["antoine.bnst@gmail.com"];
   const OBJECTIF_PORTES_JOUR = 2.5;
   const DEPTS_NORMANDIE = ["14", "27", "50", "61", "76"];
@@ -1206,17 +1209,13 @@
 
   const UTILISATEURS_DEFAUT = {
     "antoine.bnst@gmail.com": {
-      email: "antoine.bnst@gmail.com", nom: "Antoine BENOIST", role: "admin",
-      pole: "NORMANDIE", depts: ["14", "27", "50", "61", "76"], actif: true
-     },
-    "jetrelescavor@gmail.com": {
-      email: "jetrelescavor@gmail.com", nom: "Nicolas GRENIER", role: "commercial",
-      pole: "NORMANDIE", depts: ["76", "27"], actif: true
-    },
-    "therve@cafes-folliet.com": {
-      email: "therve@cafes-folliet.com", nom: "Thomas HERVÉ", role: "responsable",
-      pole: "BRETAGNE", depts: ["50", "22", "56", "35", "53"], actif: true
-    },
+      email: "antoine.bnst@gmail.com",
+      nom: "Antoine BENOIST",
+      role: "admin",
+      pole: "NORMANDIE",
+      depts: ["14", "27", "50", "61", "76"],
+      actif: true
+    }
   };
 
   let utilisateursFirestore = {};
@@ -1235,7 +1234,7 @@
         ...(fusion[kLow] || {}),
         ...d,
         email: (d.email || kLow).toLowerCase(),
-        depts: Array.isArray(d.depts) ? d.depts : (fusion[kLow]?.depts || DEPTS_NORMANDIE),
+        depts: Array.isArray(d.depts) ? d.depts : (fusion[kLow]?.depts || []),
         actif: d.actif !== false
       };
     });
@@ -1270,14 +1269,11 @@
 
   function estPoleBretagne(nom) {
     const p = getProfilParNom(nom) || (nom === utilisateurActif ? getProfilParEmail(utilisateurEmail) : null);
-    if (p) {
-      if (p.pole === "BRETAGNE") return true;
-      if (p.pole === "NORMANDIE") return false;
-      const d = p.depts || [];
-      return d.some(x => ["22", "35", "53", "56"].includes(x)) && !d.some(x => ["14", "27", "61", "76"].includes(x));
-    }
-    const n = (nom || "").trim().toLowerCase();
-    return n.includes("thomas") || n.includes("herve") || n.includes("hervé") || n.includes("maxime") || n.includes("mortellec");
+    if (!p) return false;
+    if (p.pole === "BRETAGNE") return true;
+    if (p.pole === "NORMANDIE") return false;
+    const d = p.depts || [];
+    return d.some(x => ["22", "35", "53", "56"].includes(x)) && !d.some(x => ["14", "27", "61", "76"].includes(x));
   }
 
   function getMembresPole(nom) {
@@ -1293,22 +1289,26 @@
   function getDeptsUtilisateur(nom) {
     const p = getProfilParNom(nom) || (nom === utilisateurActif ? getProfilParEmail(utilisateurEmail) : null);
     if (p && Array.isArray(p.depts) && p.depts.length) return p.depts;
-    const n = (nom || "").trim().toLowerCase();
-    if (n.includes("kevin") || n.includes("cahagnier")) return ["14", "50", "61"];
-    if (n.includes("alexandre") || n.includes("legrout")) return ["76", "27"];
-    if (estPoleBretagne(n)) return DEPTS_BRETAGNE;
-    return DEPTS_NORMANDIE;
+    if (estAdmin(utilisateurEmail)) return DEPTS_NORMANDIE;
+    return [];
   }
 
   function estResponsable(nom) {
     const p = getProfilParNom(nom) || (nom === utilisateurActif ? getProfilParEmail(utilisateurEmail) : null);
     if (p && p.role) return p.role === "admin" || p.role === "responsable";
-    const n = (nom || "").trim().toLowerCase();
-    return !(
-      n.includes("kevin") || n.includes("cahagnier") ||
-      n.includes("alexandre") || n.includes("legrout") ||
-      n.includes("maxime") || n.includes("mortellec")
+    if (nom === utilisateurActif && ADMIN_EMAILS.includes(utilisateurEmail)) return true;
+    return false;
+  }
+
+  function getCommercialParDefautPourDept(dept) {
+    const actifs = Object.values(getTousProfils()).filter(
+      u => u.actif !== false && u.role === "commercial" && Array.isArray(u.depts) && u.depts.includes(dept)
     );
+    if (!actifs.length) return "";
+    const pActif = getProfilParEmail(utilisateurEmail);
+    const poleActif = pActif?.pole || "NORMANDIE";
+    const memePole = actifs.find(u => (u.pole || "NORMANDIE") === poleActif);
+    return (memePole || actifs[0]).nom || "";
   }
 
   const LIBELLES_DEPTS = {
@@ -1455,8 +1455,7 @@
   map.addLayer(markersCluster);
   const tourneeLayer = L.layerGroup().addTo(map);
   const markersBySiret = {};
-
-  function distKm(lat1, lon1, lat2, lon2) {
+function distKm(lat1, lon1, lat2, lon2) {
     const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
     const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
@@ -1471,7 +1470,6 @@
       userMarker = L.circleMarker([userPos.lat, userPos.lon], {
         radius: 9, fillColor: "#2563eb", color: "#fff", weight: 3, fillOpacity: 1
       }).addTo(map).bindPopup("<strong>Vous êtes ici</strong>");
-
       document.getElementById("fTri").value = "dist_asc";
       document.getElementById("qpAutour").classList.add("active");
       appliquerFiltres();
@@ -1518,7 +1516,7 @@
       .filter(u => u.actif !== false && (u.pole || "NORMANDIE") === poleActif && u.role === "commercial")
       .map(u => u.nom);
     const listeAuteurs = isResp
-      ? [...commerciauxEquipe, ...(portesParAuteur[utilisateurActif]?.size ? [utilisateurActif] : [])]
+      ? [...commerciauxEquipe, ...(portesParAuteur[utilisateurActif]?.size || !commerciauxEquipe.length ? [utilisateurActif] : [])]
       : [utilisateurActif];
 
     const itemsHtml = listeAuteurs.map(nom => {
@@ -1578,7 +1576,9 @@
     utilisateurActif = profil?.nom || trouverNomParEmail(utilisateurEmail);
     document.getElementById("badgeUser").textContent = utilisateurActif;
 
-    const estBloque = !!(profil && profil.actif === false && !ADMIN_EMAILS.includes(utilisateurEmail));
+    // Bloquer tout compte non-admin qui a été supprimé ou désactivé
+    const estAdminPrincipal = ADMIN_EMAILS.includes(utilisateurEmail);
+    const estBloque = !estAdminPrincipal && (!profil || profil.actif === false);
     document.getElementById("blockedScreen").style.display = estBloque ? "flex" : "none";
 
     const admSec = document.getElementById("menuAdminSection");
@@ -1614,7 +1614,7 @@
       map.setView([48.25, -2.05], 8);
     }
 
-    // Initialiser automatiquement les 5 profils par défaut dans Firestore si Admin connecté
+    // Enregistrer uniquement le profil Admin par défaut s'il n'existe pas encore
     if (estAdmin(utilisateurEmail)) {
       Object.entries(UTILISATEURS_DEFAUT).forEach(([mail, def]) => {
         if (!utilisateursFirestore[mail]) {
@@ -1623,7 +1623,7 @@
       });
     }
 
-    // Écoute temps réel de la collection utilisateurs (accès, secteurs, nouveaux comptes)
+    // Écoute temps réel de la collection utilisateurs
     db.collection("utilisateurs").onSnapshot(snap => {
       utilisateursFirestore = {};
       snap.forEach(doc => { utilisateursFirestore[doc.id.toLowerCase()] = doc.data(); });
@@ -1682,10 +1682,7 @@
     const prevUsers = new Set(getChecked("fUser"));
     const prevDepts = new Set(getChecked("fDept"));
     const deptsAutorises = getDeptsUtilisateur(utilisateurActif);
-
-    const baseNoms = getMembresPole(utilisateurActif);
-    if (deptsAutorises.includes("50") && !baseNoms.includes("Kevin CAHAGNIER")) baseNoms.push("Kevin CAHAGNIER");
-    const noms = Array.from(new Set(baseNoms));
+    const noms = Array.from(new Set(getMembresPole(utilisateurActif)));
 
     document.getElementById("menuUsersFilter").innerHTML = `
       <label class="f-chip-label"><input type="checkbox" name="fUser" value="__NONE__" ${prevUsers.has("__NONE__")?'checked':''} onchange="onMultiChange()" />Non attribué</label>
@@ -1718,11 +1715,7 @@
     const s = travailParSiret[p.siret] || {};
     const bf = p.flags || {};
     const procTerrain = s.flags?.statut_lj ? "LJ" : (s.flags?.statut_rj ? "RJ" : "");
-    const attribDefaut = ["22", "35", "53", "56"].includes(p.dept)
-      ? "Maxime MORTELLEC"
-      : (["14", "50", "61"].includes(p.dept)
-          ? "Kevin CAHAGNIER"
-          : (["76", "27"].includes(p.dept) ? "Alexandre LEGROUT" : ""));
+    const attribDefaut = getCommercialParDefautPourDept(p.dept);
 
     return {
       statut: s.statut || "À contacter",
@@ -1957,7 +1950,7 @@
     afficherCarteCluster();
   }
 
-  // --- AFFICHAGE DES CARTES ÉPURÉES ---
+  // --- AFFICHAGE DES CARTES ---
   function afficherCartes() {
     const container = document.getElementById("panelProspects");
     const slice = prospectsFiltres.slice(0, 100);
@@ -1997,7 +1990,6 @@
             </div>
             <span class="p-score ${clsPot}">${score >= 80 ? '🏆 ' : ''}${score}</span>
           </div>
-
           <div class="p-card-metrics">
             <span class="m-tag m-tag-vol">~${kg} kg/an</span>
             ${p.categorie === "Hôtels" && (ch || etoiles) ? `<span class="m-tag m-tag-hotel">${ch ? ch + ' ch.' : ''}${ch && etoiles ? ' • ' : ''}${etoiles ? etoiles + '★' : ''}</span>` : ''}
@@ -2006,11 +1998,9 @@
             ${t.flags.fresh_shake && campagneActive === "FRESH_SHAKE" ? `<span class="m-tag m-tag-fs">Fresh & Shake</span>` : ''}
             ${t.commentaires.length ? `<span class="m-tag">${t.commentaires.length} note${t.commentaires.length > 1 ? 's' : ''}</span>` : ''}
           </div>
-
           <div class="p-card-actions" onclick="event.stopPropagation()">
             <a class="act-gps" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank">
-              <svg class="icon-svg icon-sm" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-              Y aller
+              <svg class="icon-svg icon-sm" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg> Y aller
             </a>
             <button type="button" class="act-tour ${dansT ? 'in-tour' : ''}" onclick="basculerDansTournee('${p.siret}')">
               ${dansT ? '✓ Tournée' : '+ Tournée'}
@@ -2022,7 +2012,7 @@
     }).join('');
   }
 
-  // --- FICHE PROSPECT COULISSANTE (BOTTOM-SHEET) ---
+  // --- FICHE PROSPECT ---
   function ouvrirFicheProspect(siret) {
     ficheOuverteSiret = siret;
     afficherFicheProspect(siret, false);
@@ -2084,10 +2074,7 @@
       <div class="detail-section" style="background:#fffbeb;border-color:#fde68a;">
         <div class="detail-sec-title" style="color:#92400e;">
           <span>Compte-rendu de visite</span>
-          <button type="button" class="btn-primary btn-sm" onclick="ouvrirModalVocal('${p.siret}')">
-            <svg class="icon-svg icon-sm" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-            Dicter
-          </button>
+          <button type="button" class="btn-primary btn-sm" onclick="ouvrirModalVocal('${p.siret}')">Dicter</button>
         </div>
         <div class="form-grid-2">
           <label class="field-lbl">Concurrent en place
@@ -2096,15 +2083,9 @@
               ${CONCURRENTS_LISTE.map(c => `<option value="${c}" ${t.concurrent===c?'selected':''}>${c}</option>`).join('')}
             </select>
           </label>
-          <label class="field-lbl">Volume café (kg/an)
-            <input type="number" id="vis-kg-${p.siret}" value="${kg}" />
-          </label>
-          <label class="field-lbl">Responsable
-            <input type="text" id="vis-resp-${p.siret}" value="${(t.contactNom||'').replace(/"/g,'&quot;')}" placeholder="Nom du gérant" />
-          </label>
-          <label class="field-lbl">Tél ou E-mail
-            <input type="text" id="vis-coord-${p.siret}" value="${(t.contactCoord||'').replace(/"/g,'&quot;')}" placeholder="06… ou mail@…" />
-          </label>
+          <label class="field-lbl">Volume café (kg/an)<input type="number" id="vis-kg-${p.siret}" value="${kg}" /></label>
+          <label class="field-lbl">Responsable<input type="text" id="vis-resp-${p.siret}" value="${(t.contactNom||'').replace(/"/g,'&quot;')}" placeholder="Nom du gérant" /></label>
+          <label class="field-lbl">Tél ou E-mail<input type="text" id="vis-coord-${p.siret}" value="${(t.contactCoord||'').replace(/"/g,'&quot;')}" placeholder="06… ou mail@…" /></label>
         </div>
         <label class="field-lbl">Commentaire (${utilisateurActif})
           <textarea id="com-${p.siret}" rows="2" placeholder="Saisir un compte-rendu de visite…"></textarea>
@@ -2129,9 +2110,7 @@
               ${nomsEquipe.map(n => `<option value="${n}" ${t.attribueA===n?'selected':''}>${n}</option>`).join('')}
             </select>
           </label>
-          <label class="field-lbl">Volume estimé (kg/an)
-            <input type="number" value="${kg}" onchange="majKg('${p.siret}', this.value)" />
-          </label>
+          <label class="field-lbl">Volume estimé (kg/an)<input type="number" value="${kg}" onchange="majKg('${p.siret}', this.value)" /></label>
           ${p.categorie === "Hôtels" ? `
           <label class="field-lbl">Étoiles
             <select onchange="majEtoiles('${p.siret}', this.value)">
@@ -2139,9 +2118,7 @@
               ${[1,2,3,4,5].map(n => `<option value="${n}" ${etoiles===n?'selected':''}>${'★'.repeat(n)} (${n}★)</option>`).join('')}
             </select>
           </label>
-          <label class="field-lbl">Chambres
-            <input type="number" value="${ch || 0}" onchange="majChambres('${p.siret}', this.value)" />
-          </label>` : ''}
+          <label class="field-lbl">Chambres<input type="number" value="${ch || 0}" onchange="majChambres('${p.siret}', this.value)" /></label>` : ''}
         </div>
       </div>
 
@@ -2185,8 +2162,7 @@
   }
 
   function majStatut(siret, statut) {
-    const p = mapProspects.get(siret);
-    const t = getTravail(p);
+    const p = mapProspects.get(siret), t = getTravail(p);
     sauvegarderProspect(siret, { statut, attribueA: t.attribueA || utilisateurActif });
     enregistrerActivite(siret, getNomAffiche(p, t), "Statut", `Passé en « ${statut} »`);
     showToast(`Statut : ${statut}`, "ok");
@@ -2198,8 +2174,7 @@
     showToast("Attribution enregistrée", "ok");
   }
   function majNomCommercial(siret, val) {
-    const p = mapProspects.get(siret);
-    const nomClean = (val || "").trim();
+    const p = mapProspects.get(siret), nomClean = (val || "").trim();
     const override = (nomClean && nomClean.toUpperCase() !== (p.nom || "").toUpperCase()) ? nomClean : "";
     sauvegarderProspect(siret, { nomOverride: override });
     if (override) {
@@ -2208,21 +2183,18 @@
     }
   }
   function majKg(siret, val) {
-    const p = mapProspects.get(siret);
-    const kg = Math.max(0, parseInt(val || "0", 10));
+    const p = mapProspects.get(siret), kg = Math.max(0, parseInt(val || "0", 10));
     sauvegarderProspect(siret, { kgOverride: kg });
     enregistrerActivite(siret, getNomAffiche(p, getTravail(p)), "Volume", `${kg} kg/an`);
     showToast(`Volume mis à jour : ${kg} kg/an`, "ok");
   }
   function majChambres(siret, val) {
-    const p = mapProspects.get(siret);
     const ch = Math.max(0, parseInt(val || "0", 10));
     sauvegarderProspect(siret, { chambresOverride: ch });
     showToast(`Capacité mise à jour : ${ch} ch.`, "ok");
   }
   function majEtoiles(siret, val) {
-    const p = mapProspects.get(siret);
-    const nb = Math.max(0, Math.min(5, parseInt(val || "0", 10)));
+    const p = mapProspects.get(siret), nb = Math.max(0, Math.min(5, parseInt(val || "0", 10)));
     sauvegarderProspect(siret, { etoilesOverride: nb });
     enregistrerActivite(siret, getNomAffiche(p, getTravail(p)), "Étoiles", nb ? `${nb}★` : "Non renseigné");
     showToast("Classement mis à jour", "ok");
@@ -2241,11 +2213,9 @@
     const resp = (document.getElementById("vis-resp-" + siret)?.value || "").trim();
     const coord = (document.getElementById("vis-coord-" + siret)?.value || "").trim();
     const txt = (document.getElementById("com-" + siret)?.value || "").trim();
-
     if (!txt && !conc && !resp && !coord) return showToast("Renseignez au moins une info ou un commentaire", "err");
 
-    const p = mapProspects.get(siret);
-    const t = getTravail(p);
+    const p = mapProspects.get(siret), t = getTravail(p);
     const details = [];
     if (conc) details.push(`Concurrent : ${conc}`);
     if (kgVal) details.push(`Vol : ${kgVal} kg/an`);
@@ -2256,14 +2226,7 @@
 
     const now = new Date().toLocaleDateString('fr-FR') + " " + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const commentaires = [{ date: now, auteur: utilisateurActif, texte: texteFinal }, ...t.commentaires];
-
-    const patch = {
-      commentaires,
-      attribueA: t.attribueA || utilisateurActif,
-      concurrent: conc,
-      contactNom: resp,
-      contactCoord: coord
-    };
+    const patch = { commentaires, attribueA: t.attribueA || utilisateurActif, concurrent: conc, contactNom: resp, contactCoord: coord };
     if (kgVal !== "" && kgVal !== undefined) patch.kgOverride = Math.max(0, parseInt(kgVal, 10));
 
     sauvegarderProspect(siret, patch);
@@ -2279,9 +2242,7 @@
 
     const etapesActives = tournees[tourneeActiveId]?.etapes || [];
     const markers = prospectsFiltres.map(p => {
-      const t = getTravail(p);
-      const score = getScoreActif(p, t);
-      const m = L.marker([p.lat, p.lon]);
+      const t = getTravail(p), score = getScoreActif(p, t), m = L.marker([p.lat, p.lon]);
       const dansT = etapesActives.includes(p.siret);
       const procHtml = t.procedureActive
         ? `<div style="background:#dc2626;color:#fff;font-weight:800;padding:2px 6px;border-radius:4px;margin-bottom:4px;display:inline-block;">${t.procedureActive === "LJ" ? "LIQUIDATION JUDICIAIRE" : "REDRESSEMENT JUDICIAIRE"}</div><br/>`
@@ -2312,23 +2273,17 @@
     basculerOngletMobile('map');
     setTimeout(() => {
       const m = markersBySiret[siret];
-      if (m) {
-        markersCluster.zoomToShowLayer(m, () => { map.setView([p.lat, p.lon], 17); m.openPopup(); });
-      } else {
-        map.setView([p.lat, p.lon], 17);
-      }
+      if (m) markersCluster.zoomToShowLayer(m, () => { map.setView([p.lat, p.lon], 17); m.openPopup(); });
+      else map.setView([p.lat, p.lon], 17);
     }, 150);
   }
 
-  // --- TOURNÉE SUR CARTE ---
+  // --- TOURNÉES ---
   function dessinerTourneeSurCarte() {
     tourneeLayer.clearLayers();
     const banner = document.getElementById("mapTourBanner");
     const t = tournees[tourneeActiveId];
-    if (!t || !t.etapes || t.etapes.length === 0) {
-      banner.classList.remove("visible");
-      return;
-    }
+    if (!t || !t.etapes || !t.etapes.length) { banner.classList.remove("visible"); return; }
 
     const isResp = t.isResponsable || estResponsable(t.auteur);
     const color = isResp ? "#dc2626" : "#16a34a";
@@ -2340,33 +2295,20 @@
     t.etapes.forEach((siret, idx) => {
       const p = mapProspects.get(siret);
       if (!p) return;
-      if (coords.length > 0) {
-        const prev = coords[coords.length - 1];
-        totalKm += distKm(prev[0], prev[1], p.lat, p.lon);
-      }
+      if (coords.length > 0) totalKm += distKm(coords[coords.length - 1][0], coords[coords.length - 1][1], p.lat, p.lon);
       coords.push([p.lat, p.lon]);
-
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="tour-pin ${isResp ? 'resp' : ''}">${idx + 1}</div>`,
-        iconSize: [30, 30], iconAnchor: [15, 15]
-      });
-      L.marker([p.lat, p.lon], { icon, zIndexOffset: 1000 })
-        .bindPopup(`
-          <strong>Étape ${idx + 1} : ${getNomAffiche(p, getTravail(p))}</strong><br/>
-          <small>${p.adresse || p.ville}</small>
-          <div style="display:flex;gap:5px;margin-top:8px;">
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">GPS</a>
-            <button onclick="ouvrirFicheProspect('${p.siret}')" style="background:#5c0f16;color:#fff;border:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">Fiche</button>
-            <button onclick="retirerEtape('${p.siret}')" style="background:#fee2e2;color:#b91c1c;border:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">Retirer</button>
-          </div>
-        `).addTo(tourneeLayer);
+      const icon = L.divIcon({ className: "", html: `<div class="tour-pin ${isResp ? 'resp' : ''}">${idx + 1}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+      L.marker([p.lat, p.lon], { icon, zIndexOffset: 1000 }).bindPopup(`
+        <strong>Étape ${idx + 1} : ${getNomAffiche(p, getTravail(p))}</strong><br/>
+        <small>${p.adresse || p.ville}</small>
+        <div style="display:flex;gap:5px;margin-top:8px;">
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">GPS</a>
+          <button onclick="ouvrirFicheProspect('${p.siret}')" style="background:#5c0f16;color:#fff;border:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">Fiche</button>
+          <button onclick="retirerEtape('${p.siret}')" style="background:#fee2e2;color:#b91c1c;border:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">Retirer</button>
+        </div>
+      `).addTo(tourneeLayer);
     });
-
-    if (coords.length >= 2) {
-      L.polyline(coords, { color, weight: 4, opacity: 0.85, dashArray: "8, 8" }).addTo(tourneeLayer);
-    }
-
+    if (coords.length >= 2) L.polyline(coords, { color, weight: 4, opacity: 0.85, dashArray: "8, 8" }).addTo(tourneeLayer);
     document.getElementById("mapTourTitle").textContent = t.nom;
     document.getElementById("mapTourInfo").textContent = `${coords.length} étape(s) • ~${Math.round(totalKm * 1.25)} km • ${t.attribueA || t.auteur || 'Équipe'}`;
   }
@@ -2377,28 +2319,17 @@
     const pts = t.etapes.map(s => mapProspects.get(s)).filter(Boolean).map(p => [p.lat, p.lon]);
     if (pts.length) map.fitBounds(pts, { padding: [55, 55], maxZoom: 15 });
   }
-
   function voirTourneeSurCarte(isoler = false) {
-    isolerTourneeMode = isoler;
-    majBoutonIsoler();
-    basculerOngletMobile("map");
-    afficherCarteCluster();
-    dessinerTourneeSurCarte();
-    setTimeout(centrerSurTournee, 180);
+    isolerTourneeMode = isoler; majBoutonIsoler(); basculerOngletMobile("map");
+    afficherCarteCluster(); dessinerTourneeSurCarte(); setTimeout(centrerSurTournee, 180);
   }
-
-  function toggleIsolerTournee() {
-    isolerTourneeMode = !isolerTourneeMode;
-    majBoutonIsoler();
-    afficherCarteCluster();
-  }
+  function toggleIsolerTournee() { isolerTourneeMode = !isolerTourneeMode; majBoutonIsoler(); afficherCarteCluster(); }
   function majBoutonIsoler() {
     const btn = document.getElementById("btnIsolerTournee");
     btn.textContent = isolerTourneeMode ? "Tout afficher" : "Isoler";
     btn.className = isolerTourneeMode ? "btn-primary btn-sm" : "btn-ghost btn-sm";
   }
 
-  // --- GESTION TOURNÉES + MODE TOURNÉE DU JOUR ---
   function creerTournee() {
     const sel = document.getElementById("newTourDest");
     const noms = getMembresPole(utilisateurActif);
@@ -2408,41 +2339,25 @@
     setTimeout(() => document.getElementById("newTourNom").focus(), 60);
   }
   function fermerModalTournee() { document.getElementById("modalTournee").classList.remove("open"); }
-
   function validerCreationTournee() {
     const nom = document.getElementById("newTourNom").value.trim();
     const attribueA = document.getElementById("newTourDest").value;
     if (!nom) return showToast("Indiquez un nom pour la tournée", "err");
-    const isResp = estResponsable(utilisateurActif);
-    db.collection("tournees").add({
-      nom, auteur: utilisateurActif, attribueA, isResponsable: isResp, etapes: []
-    }).then(ref => {
-      tourneeActiveId = ref.id;
-      fermerModalTournee();
-      fermerMenuBurger();
-      basculerOngletMobile("tournees");
+    db.collection("tournees").add({ nom, auteur: utilisateurActif, attribueA, isResponsable: estResponsable(utilisateurActif), etapes: [] }).then(ref => {
+      tourneeActiveId = ref.id; fermerModalTournee(); fermerMenuBurger(); basculerOngletMobile("tournees");
       showToast(`Tournée « ${nom} » créée`, "ok");
     });
   }
-
-  function changerAffectationTournee(dest) {
-    if (!tourneeActiveId) return;
-    db.collection("tournees").doc(tourneeActiveId).update({ attribueA: dest });
-    showToast(`Affectée à ${dest}`, "ok");
-  }
+  function changerAffectationTournee(dest) { if (tourneeActiveId) { db.collection("tournees").doc(tourneeActiveId).update({ attribueA: dest }); showToast(`Affectée à ${dest}`, "ok"); } }
   function supprimerTournee() { if (tourneeActiveId) supprimerTourneeParId(tourneeActiveId); }
   function supprimerTourneeParId(id) {
     const t = tournees[id];
-    if (!t) return;
-    if (!confirm(`Supprimer la tournée « ${t.nom} » ?`)) return;
+    if (!t || !confirm(`Supprimer la tournée « ${t.nom} » ?`)) return;
     if (tourneeActiveId === id) tourneeActiveId = "";
     db.collection("tournees").doc(id).delete();
     showToast("Tournée supprimée", "info");
   }
-  function changerTournee() {
-    tourneeActiveId = document.getElementById("selectTournee").value;
-    rafraichirTournees();
-  }
+  function changerTournee() { tourneeActiveId = document.getElementById("selectTournee").value; rafraichirTournees(); }
   function basculerDansTournee(siret) {
     if (!tourneeActiveId) return showToast("Créez d'abord une tournée", "err");
     const t = tournees[tourneeActiveId];
@@ -2451,104 +2366,68 @@
     const etapes = deja ? t.etapes.filter(s => s !== siret) : [...t.etapes, siret];
     db.collection("tournees").doc(tourneeActiveId).update({ etapes });
     const p = mapProspects.get(siret);
-    if (p && !deja) {
-      enregistrerActivite(siret, getNomAffiche(p, getTravail(p)), "Tournée", `Ajouté à « ${t.nom} »`);
-      showToast(`Ajouté à « ${t.nom} »`, "ok");
-    } else if (deja) {
-      showToast(`Retiré de « ${t.nom} »`, "info");
-    }
+    if (p && !deja) { enregistrerActivite(siret, getNomAffiche(p, getTravail(p)), "Tournée", `Ajouté à « ${t.nom} »`); showToast(`Ajouté à « ${t.nom} »`, "ok"); }
+    else if (deja) showToast(`Retiré de « ${t.nom} »`, "info");
   }
-  function retirerEtape(siret) {
-    const t = tournees[tourneeActiveId];
-    if (!t) return;
-    db.collection("tournees").doc(tourneeActiveId).update({ etapes: t.etapes.filter(s => s !== siret) });
-  }
+  function retirerEtape(siret) { const t = tournees[tourneeActiveId]; if (t) db.collection("tournees").doc(tourneeActiveId).update({ etapes: t.etapes.filter(s => s !== siret) }); }
   function deplacerEtape(idx, delta) {
     const t = tournees[tourneeActiveId];
-    if (!t) return;
-    const cible = idx + delta;
-    if (cible < 0 || cible >= t.etapes.length) return;
+    if (!t || idx + delta < 0 || idx + delta >= t.etapes.length) return;
     const etapes = [...t.etapes];
-    [etapes[idx], etapes[cible]] = [etapes[cible], etapes[idx]];
+    [etapes[idx], etapes[idx + delta]] = [etapes[idx + delta], etapes[idx]];
     db.collection("tournees").doc(tourneeActiveId).update({ etapes });
   }
 
   function demarrerModeTournee(startIdx = 0) {
     const t = tournees[tourneeActiveId];
-    if (!t || !t.etapes || !t.etapes.length) return showToast("Ajoutez au moins un prospect à la tournée", "err");
+    if (!t || !t.etapes?.length) return showToast("Ajoutez au moins un prospect à la tournée", "err");
     modeTourneeIdx = Math.max(0, Math.min(startIdx, t.etapes.length - 1));
     vocalEtapeIdx = modeTourneeIdx;
     document.getElementById("tourModeOverlay").classList.add("open");
     afficherEtapeModeTournee();
   }
-  function fermerModeTournee() {
-    document.getElementById("tourModeOverlay").classList.remove("open");
-  }
+  function fermerModeTournee() { document.getElementById("tourModeOverlay").classList.remove("open"); }
   function naviguerModeTournee(delta) {
     const t = tournees[tourneeActiveId];
     if (!t || !t.etapes.length) return;
     const next = modeTourneeIdx + delta;
     if (next < 0) return showToast("Vous êtes déjà à la première étape", "info");
-    if (next >= t.etapes.length) {
-      showToast("Bravo ! Tournée terminée !", "ok");
-      fermerModeTournee();
-      return;
-    }
-    modeTourneeIdx = next;
-    vocalEtapeIdx = next;
-    afficherEtapeModeTournee();
+    if (next >= t.etapes.length) { showToast("Bravo ! Tournée terminée !", "ok"); fermerModeTournee(); return; }
+    modeTourneeIdx = next; vocalEtapeIdx = next; afficherEtapeModeTournee();
   }
   function afficherEtapeModeTournee() {
     const t = tournees[tourneeActiveId];
     if (!t || !t.etapes.length) return fermerModeTournee();
     if (modeTourneeIdx >= t.etapes.length) modeTourneeIdx = t.etapes.length - 1;
-    const siret = t.etapes[modeTourneeIdx];
-    const p = mapProspects.get(siret);
+    const p = mapProspects.get(t.etapes[modeTourneeIdx]);
     if (!p) return;
-    const tr = getTravail(p);
-    const nom = getNomAffiche(p, tr);
-    const kg = tr.kgOverride ?? p.kg_estimes;
-    const ch = tr.chambresOverride ?? p.nb_chambres;
-    const etoiles = tr.etoilesOverride !== null ? tr.etoilesOverride : (p.etoiles || 0);
-    const score = getScoreActif(p, tr);
-    const pct = Math.round(((modeTourneeIdx + 1) / t.etapes.length) * 100);
+    const tr = getTravail(p), nom = getNomAffiche(p, tr), kg = tr.kgOverride ?? p.kg_estimes;
+    const ch = tr.chambresOverride ?? p.nb_chambres, etoiles = tr.etoilesOverride !== null ? tr.etoilesOverride : (p.etoiles || 0);
+    const score = getScoreActif(p, tr), pct = Math.round(((modeTourneeIdx + 1) / t.etapes.length) * 100);
     const derniereNote = tr.commentaires[0];
     const telDispo = tr.contactCoord && /[\d]{6,}/.test(tr.contactCoord.replace(/\D/g,'')) ? tr.contactCoord.replace(/[^\d+]/g,'') : (p.tel || "");
 
     document.getElementById("tmTourNom").textContent = t.nom;
     document.getElementById("tmStepCounter").textContent = `Étape ${modeTourneeIdx + 1} / ${t.etapes.length}`;
     document.getElementById("tmProgressFill").style.width = pct + "%";
-
     document.getElementById("tmBody").innerHTML = `
       <div class="tour-hero-card">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
-          <div>
-            <div style="font-size:1.2rem;font-weight:800;line-height:1.2;">${nom}</div>
-            <div style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">${p.adresse || (p.cp + ' ' + p.ville)}</div>
-          </div>
+          <div><div style="font-size:1.2rem;font-weight:800;line-height:1.2;">${nom}</div><div style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">${p.adresse || (p.cp + ' ' + p.ville)}</div></div>
           <span class="p-score ${score>=80?'pot-graal':(score>=65?'pot-tres-eleve':'pot-eleve')}">${score}</span>
         </div>
         <div class="p-card-metrics">
-          <span class="m-tag">${p.categorie}</span>
-          <span class="m-tag m-tag-vol">~${kg} kg/an</span>
+          <span class="m-tag">${p.categorie}</span><span class="m-tag m-tag-vol">~${kg} kg/an</span>
           ${p.categorie === "Hôtels" && (ch || etoiles) ? `<span class="m-tag m-tag-hotel">${ch ? ch + ' ch.' : ''} ${etoiles ? etoiles + '★' : ''}</span>` : ''}
           ${tr.concurrent ? `<span class="m-tag m-tag-conc">${tr.concurrent}</span>` : ''}
           <span class="m-tag m-tag-statut ${STATUT_CLASSES[tr.statut] || ''}">${tr.statut}</span>
         </div>
         ${derniereNote ? `<div class="comment-item"><div class="comment-meta">Dernière note • ${derniereNote.date}</div><div>${derniereNote.texte}</div></div>` : ''}
       </div>
-
       <div class="tour-big-actions">
-        <a class="tour-big-btn btn-green" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank">
-          <svg class="icon-svg" style="width:24px;height:24px;" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-          Lancer le GPS
-        </a>
-        <button type="button" class="tour-big-btn btn-primary" onclick="ouvrirModalVocal('${p.siret}')">
-          <svg class="icon-svg" style="width:24px;height:24px;" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-          Dicter la visite
-        </button>
+        <a class="tour-big-btn btn-green" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank">Lancer le GPS</a>
+        <button type="button" class="tour-big-btn btn-primary" onclick="ouvrirModalVocal('${p.siret}')">Dicter la visite</button>
       </div>
-
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn-ghost" style="flex:1;padding:11px;" onclick="ouvrirFicheProspect('${p.siret}')">Ouvrir la fiche complète</button>
         ${telDispo ? `<a class="btn-ghost" style="text-decoration:none;padding:11px 16px;" href="tel:${telDispo}">Appeler</a>` : ''}
@@ -2561,17 +2440,9 @@
     const membresPole = getMembresPole(utilisateurActif);
     const ids = Object.keys(tournees).filter(id => {
       const tr = tournees[id];
-      if (!tr) return false;
-      return (
-        membresPole.includes(tr.auteur) ||
-        membresPole.includes(tr.attribueA) ||
-        tr.auteur === utilisateurActif ||
-        tr.attribueA === utilisateurActif
-      );
+      return tr && (membresPole.includes(tr.auteur) || membresPole.includes(tr.attribueA) || tr.auteur === utilisateurActif || tr.attribueA === utilisateurActif);
     });
-    if (tourneeActiveId && !ids.includes(tourneeActiveId)) {
-      tourneeActiveId = ids[0] || "";
-    }
+    if (tourneeActiveId && !ids.includes(tourneeActiveId)) tourneeActiveId = ids[0] || "";
     const respIds = ids.filter(id => tournees[id].isResponsable || estResponsable(tournees[id].auteur));
     const commIds = ids.filter(id => !respIds.includes(id));
 
@@ -2582,59 +2453,35 @@
           <div><div>${t.nom}</div><div class="menu-item-sub">Pour ${t.attribueA || t.auteur || 'Équipe'}</div></div>
           <span class="menu-badge">${t.etapes.length}</span>
         </button>
-        <button class="menu-map-btn" title="Voir sur carte" onclick="ouvrirTourneeDepuisMenu('${id}', true)">
-          <svg class="icon-svg icon-sm" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/></svg>
-        </button>
-        <button class="menu-del-btn" title="Supprimer" onclick="supprimerTourneeParId('${id}')">
-          <svg class="icon-svg icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-        </button>
+        <button class="menu-map-btn" title="Voir sur carte" onclick="ouvrirTourneeDepuisMenu('${id}', true)">🗺️</button>
+        <button class="menu-del-btn" title="Supprimer" onclick="supprimerTourneeParId('${id}')">🗑️</button>
       </div>`;
     };
 
-    document.getElementById("menuTourneesResp").innerHTML = respIds.length
-      ? respIds.map(renderMenuRow).join('') : `<div class="menu-empty">Aucune tournée du responsable.</div>`;
-    document.getElementById("menuTourneesComm").innerHTML = commIds.length
-      ? commIds.map(renderMenuRow).join('') : `<div class="menu-empty">Aucune tournée commerciale.</div>`;
-
-    const sel = document.getElementById("selectTournee");
-    sel.innerHTML = `
-      <optgroup label="Tournées du Responsable">
-        ${respIds.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} (${tournees[id].etapes.length})</option>`).join('')}
-      </optgroup>
-      <optgroup label="Tournées des Commerciaux">
-        ${commIds.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} — ${tournees[id].auteur} (${tournees[id].etapes.length})</option>`).join('')}
-      </optgroup>
+    document.getElementById("menuTourneesResp").innerHTML = respIds.length ? respIds.map(renderMenuRow).join('') : `<div class="menu-empty">Aucune tournée du responsable.</div>`;
+    document.getElementById("menuTourneesComm").innerHTML = commIds.length ? commIds.map(renderMenuRow).join('') : `<div class="menu-empty">Aucune tournée commerciale.</div>`;
+    document.getElementById("selectTournee").innerHTML = `
+      <optgroup label="Tournées du Responsable">${respIds.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} (${tournees[id].etapes.length})</option>`).join('')}</optgroup>
+      <optgroup label="Tournées des Commerciaux">${commIds.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} — ${tournees[id].auteur} (${tournees[id].etapes.length})</option>`).join('')}</optgroup>
     `;
 
-    const t = tournees[tourneeActiveId];
-    const div = document.getElementById("listeEtapesTournee");
-    const boxAff = document.getElementById("boxAffectationTournee");
-    const btnMail = document.getElementById("btnMailTournee");
-    const btnStart = document.getElementById("btnDemarrerTournee");
-
+    const t = tournees[tourneeActiveId], div = document.getElementById("listeEtapesTournee");
+    const boxAff = document.getElementById("boxAffectationTournee"), btnMail = document.getElementById("btnMailTournee"), btnStart = document.getElementById("btnDemarrerTournee");
     if (!t) {
       document.getElementById("tourneeMetaAuteur").textContent = "";
       document.getElementById("resumeTournee").textContent = "";
-      boxAff.style.display = "none";
-      btnMail.style.display = "none";
-      btnStart.style.display = "none";
+      boxAff.style.display = "none"; btnMail.style.display = "none"; btnStart.style.display = "none";
       div.innerHTML = "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;padding:24px;'>Créez une tournée pour commencer.</div>";
       dessinerTourneeSurCarte();
       return;
     }
 
-    boxAff.style.display = "flex";
-    btnMail.style.display = "flex";
-    btnStart.style.display = t.etapes.length ? "flex" : "none";
-
+    boxAff.style.display = "flex"; btnMail.style.display = "flex"; btnStart.style.display = t.etapes.length ? "flex" : "none";
     const isResp = t.isResponsable || estResponsable(t.auteur);
     document.getElementById("tourneeMetaAuteur").textContent = `Créée par ${t.auteur || 'Équipe'}`;
-
-    const selDest = document.getElementById("selectTourneeDest");
     const destActuel = t.attribueA || t.auteur || "";
     const nomsDest = Array.from(new Set([...getMembresPole(utilisateurActif), ...(destActuel ? [destActuel] : [])]));
-    selDest.innerHTML = nomsDest
-      .map(n => `<option value="${n}" ${n === destActuel ? 'selected' : ''}>${n}</option>`).join('');
+    document.getElementById("selectTourneeDest").innerHTML = nomsDest.map(n => `<option value="${n}" ${n === destActuel ? 'selected' : ''}>${n}</option>`).join('');
     btnMail.textContent = `Envoyer par e-mail à ${destActuel || 'un commercial'}`;
 
     let kgTot = 0;
@@ -2657,9 +2504,7 @@
       </div>`;
     }).join('');
     document.getElementById("resumeTournee").textContent = `${t.etapes.length} étape(s) • ~${kgTot.toLocaleString('fr-FR')} kg/an`;
-    dessinerTourneeSurCarte();
-    afficherCartes();
-    afficherCarteCluster();
+    dessinerTourneeSurCarte(); afficherCartes(); afficherCarteCluster();
   }
 
   function ouvrirGoogleMaps() {
@@ -2677,34 +2522,20 @@
     const destEmail = Object.keys(annuaireMail).find(mail => annuaireMail[mail] === destNom) || "";
     const etapesTxt = (t.etapes || []).map((siret, i) => {
       const p = mapProspects.get(siret);
-      if (!p) return "";
-      return `${i + 1}. ${getNomAffiche(p, getTravail(p))} — ${p.adresse || (p.cp + " " + p.ville)} (~${p.kg_estimes || 0} kg/an)`;
+      return p ? `${i + 1}. ${getNomAffiche(p, getTravail(p))} — ${p.adresse || (p.cp + " " + p.ville)} (~${p.kg_estimes || 0} kg/an)` : "";
     }).filter(Boolean).join("\n");
-
     const sujet = `Nouvelle tournée assignée : ${t.nom}`;
-    const corps = [
-      `Bonjour ${destNom.split(" ")[0] || ""},`,
-      ``,
-      `Je viens de t'affecter la tournée « ${t.nom} » (${(t.etapes || []).length} étape(s)).`,
-      ``,
-      `Accès direct au CRM : ${window.location.origin}${window.location.pathname}`,
-      ``,
-      etapesTxt ? `Détail des étapes :\n${etapesTxt}` : `(Aucune étape ajoutée pour le moment)`,
-      ``,
-      `Bonne prospection,`,
-      `${utilisateurActif}`
-    ].join("\n");
+    const corps = [`Bonjour ${destNom.split(" ")[0] || ""},`, ``, `Je viens de t'affecter la tournée « ${t.nom} » (${(t.etapes || []).length} étape(s)).`, ``, `Accès direct au CRM : ${window.location.origin}${window.location.pathname}`, ``, etapesTxt ? `Détail des étapes :\n${etapesTxt}` : `(Aucune étape ajoutée)`, ``, `Bonne prospection,`, `${utilisateurActif}`].join("\n");
     window.location.href = `mailto:${encodeURIComponent(destEmail)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
   }
 
   function exporterKML() {
     const slice = prospectsFiltres.slice(0, 1000);
     const placemarks = slice.map(p => `<Placemark><name><![CDATA[${getNomAffiche(p, getTravail(p))}]]></name><description><![CDATA[${p.categorie} - ${p.kg_estimes} kg/an - ${p.adresse}]]></description><Point><coordinates>${p.lon},${p.lat},0</coordinates></Point></Placemark>`).join('');
-    const kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Prospects Normandie</name>${placemarks}</Document></kml>`;
+    const kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Prospects Folliet</name>${placemarks}</Document></kml>`;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([kml], { type: "application/vnd.google-earth.kml+xml" }));
-    a.download = "prospects_normandie.kml";
-    a.click();
+    a.download = "prospects_folliet.kml"; a.click();
     showToast("Fichier KML téléchargé", "ok");
   }
 
@@ -2714,14 +2545,10 @@
     document.getElementById("filtresActiviteEquipe").innerHTML = noms.map(n =>
       `<button class="act-pill ${filtreActAuteur===n?'active':''}" onclick="filtreActAuteur='${n}';afficherFluxActivites()">${n === "TOUS" ? "Mon équipe" : n.split(" ")[0]}</button>`
     ).join('');
-    const list = filtreActAuteur === "TOUS"
-      ? activites.filter(a => membresPole.includes(a.auteur))
-      : activites.filter(a => a.auteur === filtreActAuteur);
+    const list = filtreActAuteur === "TOUS" ? activites.filter(a => membresPole.includes(a.auteur)) : activites.filter(a => a.auteur === filtreActAuteur);
     document.getElementById("fluxActiviteEquipe").innerHTML = list.map(a => `
       <div class="act-item">
-        <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-muted);font-weight:600;">
-          <span>${a.auteur}</span><span>${a.date}</span>
-        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-muted);font-weight:600;"><span>${a.auteur}</span><span>${a.date}</span></div>
         <div style="font-weight:800;cursor:pointer;color:var(--brand);" onclick="ouvrirFicheProspect('${a.siret}')">${a.nomEtab}</div>
         <div style="color:#3f3f46;"><strong>${a.type}</strong> : ${a.detail}</div>
       </div>
@@ -2742,31 +2569,21 @@
   // ============================================================================
   // COPILOTE VOCAL TERRAIN
   // ============================================================================
-  let vocalRecognition = null;
-  let vocalListening = false;
-  let vocalSiretVerrouille = "";
-  let vocalEtapeIdx = -1;
+  let vocalRecognition = null, vocalListening = false, vocalSiretVerrouille = "", vocalEtapeIdx = -1;
 
   function parlerVocal(texte) {
     try {
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(texte);
-      u.lang = "fr-FR"; u.rate = 1.05;
+      const u = new SpeechSynthesisUtterance(texte); u.lang = "fr-FR"; u.rate = 1.05;
       window.speechSynthesis.speak(u);
     } catch {}
   }
 
   function sauverCleGeminiLocale() {
     const val = (document.getElementById("vocGeminiKey").value || "").trim();
-    if (val) {
-      localStorage.setItem("crm_gemini_api_key", val);
-      document.getElementById("vocGeminiKeyState").textContent = "Clé Gemini enregistrée sur cet appareil.";
-      showToast("Mode IA Gemini activé", "ok");
-    } else {
-      localStorage.removeItem("crm_gemini_api_key");
-      document.getElementById("vocGeminiKeyState").textContent = "Clé retirée (mode local gratuit actif).";
-    }
+    if (val) { localStorage.setItem("crm_gemini_api_key", val); document.getElementById("vocGeminiKeyState").textContent = "Clé Gemini enregistrée."; showToast("Mode IA Gemini activé", "ok"); }
+    else { localStorage.removeItem("crm_gemini_api_key"); document.getElementById("vocGeminiKeyState").textContent = "Clé retirée."; }
   }
 
   function ouvrirModalVocal(siretPreselect = "") {
@@ -2775,81 +2592,54 @@
     document.getElementById("vocalTranscript").value = "";
     document.getElementById("vocalPreview").classList.remove("visible");
     document.getElementById("vocalActionNav").style.display = "none";
-
     document.getElementById("vocStatut").innerHTML = STATUTS_DISPONIBLES.map(s => `<option value="${s}">${s}</option>`).join('');
     document.getElementById("vocConcurrent").innerHTML = `<option value="">Non précisé</option>` + CONCURRENTS_LISTE.map(c => `<option value="${c}">${c}</option>`).join('');
-
     const cleSaved = localStorage.getItem("crm_gemini_api_key") || "";
     document.getElementById("vocGeminiKey").value = cleSaved;
-    document.getElementById("vocGeminiKeyState").textContent = cleSaved ? "Mode IA Gemini actif sur cet appareil" : "";
+    document.getElementById("vocGeminiKeyState").textContent = cleSaved ? "Mode IA Gemini actif" : "";
 
     const ctx = document.getElementById("vocalContextInfo");
     if (vocalSiretVerrouille && mapProspects.has(vocalSiretVerrouille)) {
       const p = mapProspects.get(vocalSiretVerrouille);
       ctx.textContent = `Fiche ciblée : ${getNomAffiche(p, getTravail(p))} (${p.ville})`;
     } else if (tourneeActiveId && tournees[tourneeActiveId]) {
-      const t = tournees[tourneeActiveId];
-      ctx.textContent = `Tournée active : ${t.nom} (${(t.etapes || []).length} étapes)`;
+      ctx.textContent = `Tournée active : ${tournees[tourneeActiveId].nom} (${(tournees[tourneeActiveId].etapes || []).length} étapes)`;
     } else {
       ctx.textContent = "Parlez naturellement pour remplir une fiche ou lancer le GPS";
     }
-
     document.getElementById("vocalStatusMsg").textContent = "Appuyez sur le micro et parlez…";
     majListeProspectsVocaux("", vocalSiretVerrouille);
     setTimeout(() => demarrerEcouteVocale(), 140);
   }
 
-  function fermerModalVocal() {
-    arreterEcouteVocale();
-    document.getElementById("modalVocal").classList.remove("open");
-  }
+  function fermerModalVocal() { arreterEcouteVocale(); document.getElementById("modalVocal").classList.remove("open"); }
   function toggleEcouteVocale() { vocalListening ? arreterEcouteVocale() : demarrerEcouteVocale(); }
 
   function demarrerEcouteVocale() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      document.getElementById("vocalStatusMsg").textContent = "Utilisez le micro du clavier dans la zone texte puis touchez « Analyser ».";
-      return;
-    }
+    if (!SpeechRec) { document.getElementById("vocalStatusMsg").textContent = "Utilisez le micro du clavier puis touchez « Analyser »."; return; }
     arreterEcouteVocale();
     try {
       vocalRecognition = new SpeechRec();
-      vocalRecognition.lang = "fr-FR";
-      vocalRecognition.interimResults = true;
-      vocalRecognition.continuous = false;
+      vocalRecognition.lang = "fr-FR"; vocalRecognition.interimResults = true; vocalRecognition.continuous = false;
       let finalTxt = "";
-      vocalRecognition.onstart = () => {
-        vocalListening = true;
-        document.getElementById("btnMicBig").classList.add("listening");
-        document.getElementById("vocalStatusMsg").textContent = "Écoute en cours… Parlez maintenant !";
-      };
+      vocalRecognition.onstart = () => { vocalListening = true; document.getElementById("btnMicBig").classList.add("listening"); document.getElementById("vocalStatusMsg").textContent = "Écoute en cours… Parlez maintenant !"; };
       vocalRecognition.onresult = (event) => {
         let interim = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const t = event.results[i][0].transcript;
-          if (event.results[i].isFinal) finalTxt += (finalTxt ? " " : "") + t;
-          else interim += t;
+          if (event.results[i].isFinal) finalTxt += (finalTxt ? " " : "") + t; else interim += t;
         }
         document.getElementById("vocalTranscript").value = (finalTxt + " " + interim).trim();
       };
-      vocalRecognition.onerror = (ev) => {
-        vocalListening = false;
-        document.getElementById("btnMicBig").classList.remove("listening");
-        document.getElementById("vocalStatusMsg").textContent = ev.error === "not-allowed"
-          ? "Autorisez le micro dans votre navigateur (ou utilisez le micro du clavier)."
-          : "Écoute terminée. Corrigez si besoin ou touchez « Analyser ».";
-      };
+      vocalRecognition.onerror = () => { vocalListening = false; document.getElementById("btnMicBig").classList.remove("listening"); document.getElementById("vocalStatusMsg").textContent = "Écoute terminée. Touchez « Analyser »."; };
       vocalRecognition.onend = () => {
-        vocalListening = false;
-        document.getElementById("btnMicBig").classList.remove("listening");
+        vocalListening = false; document.getElementById("btnMicBig").classList.remove("listening");
         const txt = (document.getElementById("vocalTranscript").value || "").trim();
         if (txt) analyserTexteVocal();
-        else document.getElementById("vocalStatusMsg").textContent = "Appuyez sur le micro pour réessayer.";
       };
       vocalRecognition.start();
-    } catch (e) {
-      document.getElementById("vocalStatusMsg").textContent = "Utilisez le micro du clavier puis touchez « Analyser ».";
-    }
+    } catch { document.getElementById("vocalStatusMsg").textContent = "Utilisez le micro du clavier puis touchez « Analyser »."; }
   }
 
   function arreterEcouteVocale() {
@@ -2861,45 +2651,24 @@
   function exempleDicteeVocale() {
     arreterEcouteVocale();
     const t = tournees[tourneeActiveId];
-    const pEx = (vocalSiretVerrouille && mapProspects.get(vocalSiretVerrouille))
-      || (t && t.etapes?.length && mapProspects.get(t.etapes[0]))
-      || prospectsFiltres[0];
+    const pEx = (vocalSiretVerrouille && mapProspects.get(vocalSiretVerrouille)) || (t?.etapes?.length && mapProspects.get(t.etapes[0])) || prospectsFiltres[0];
     const nomEx = pEx ? getNomAffiche(pEx, getTravail(pEx)) : "Le Balto";
-    document.getElementById("vocalTranscript").value =
-      `Je sors de ${nomEx}, ils sont chez Lavazza, environ 250 kilos par an, le responsable s'appelle Marc Dupont, 06 12 34 56 78, devis à faire la semaine prochaine.`;
+    document.getElementById("vocalTranscript").value = `Je sors de ${nomEx}, ils sont chez Lavazza, environ 250 kilos par an, le responsable s'appelle Marc Dupont, 06 12 34 56 78, devis à faire.`;
     analyserTexteVocal();
   }
 
   function lancerActionTourneeVocale(mode, idxForce = -1) {
-    const t = tournees[tourneeActiveId];
-    const navBox = document.getElementById("vocalActionNav");
-    if (!t || !t.etapes || !t.etapes.length) {
-      navBox.style.display = "block";
-      navBox.innerHTML = "Aucune tournée active avec des étapes. Sélectionnez ou créez une tournée d'abord.";
-      parlerVocal("Aucune tournée active avec des étapes.");
-      return;
-    }
+    const t = tournees[tourneeActiveId], navBox = document.getElementById("vocalActionNav");
+    if (!t || !t.etapes?.length) { navBox.style.display = "block"; navBox.innerHTML = "Aucune tournée active avec des étapes."; return; }
     if (mode === "premier") vocalEtapeIdx = 0;
     else if (mode === "suivant") vocalEtapeIdx = (vocalEtapeIdx + 1) % t.etapes.length;
     else if (mode === "index" && idxForce >= 0 && idxForce < t.etapes.length) vocalEtapeIdx = idxForce;
-
-    const siret = t.etapes[vocalEtapeIdx];
-    const p = mapProspects.get(siret);
+    const p = mapProspects.get(t.etapes[vocalEtapeIdx]);
     if (!p) return;
-    const nom = getNomAffiche(p, getTravail(p));
-    const gpsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
+    const nom = getNomAffiche(p, getTravail(p)), gpsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
     navBox.style.display = "block";
-    navBox.innerHTML = `
-      <div style="font-weight:800;color:#1e40af;margin-bottom:4px;">Étape ${vocalEtapeIdx + 1}/${t.etapes.length} — ${nom}</div>
-      <div style="font-size:0.75rem;color:#52525b;margin-bottom:9px;">${p.adresse || (p.cp + ' ' + p.ville)}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <a href="${gpsUrl}" target="_blank" class="btn-green btn-sm" style="text-decoration:none;">Ouvrir Google Maps</a>
-        <button type="button" class="btn-ghost btn-sm" onclick="fermerModalVocal();zoomerProspect('${p.siret}')">Voir sur carte</button>
-        <button type="button" class="btn-primary btn-sm" onclick="ouvrirModalVocal('${p.siret}')">Dicter visite</button>
-      </div>
-    `;
-    document.getElementById("vocalStatusMsg").textContent = `Itinéraire prêt vers ${nom}`;
-    parlerVocal(`Étape ${vocalEtapeIdx + 1} : ${nom}. Ouverture de Google Maps.`);
+    navBox.innerHTML = `<div style="font-weight:800;color:#1e40af;margin-bottom:4px;">Étape ${vocalEtapeIdx + 1}/${t.etapes.length} — ${nom}</div><div style="font-size:0.75rem;color:#52525b;margin-bottom:9px;">${p.adresse || (p.cp + ' ' + p.ville)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><a href="${gpsUrl}" target="_blank" class="btn-green btn-sm" style="text-decoration:none;">Ouvrir Google Maps</a><button type="button" class="btn-ghost btn-sm" onclick="fermerModalVocal();zoomerProspect('${p.siret}')">Voir sur carte</button><button type="button" class="btn-primary btn-sm" onclick="ouvrirModalVocal('${p.siret}')">Dicter visite</button></div>`;
+    parlerVocal(`Étape ${vocalEtapeIdx + 1} : ${nom}.`);
     window.open(gpsUrl, "_blank");
   }
 
@@ -2910,92 +2679,57 @@
     const motsPhrase = new Set(norm.split(" ").filter(w => w.length >= 3 && !stop.has(w)));
     const deptsAutorises = getDeptsUtilisateur(utilisateurActif);
     const etapesTournee = new Set(tournees[tourneeActiveId]?.etapes || []);
-
     let meilleur = null, bestScore = 0;
     const candidats = [];
     etapesTournee.forEach(s => { const p = mapProspects.get(s); if (p) candidats.push(p); });
     prospectsFiltres.forEach(p => { if (!etapesTournee.has(p.siret)) candidats.push(p); });
-    if (candidats.length < 300) {
-      baseProspects.forEach(p => { if (deptsAutorises.includes(p.dept) && !etapesTournee.has(p.siret)) candidats.push(p); });
-    }
-
+    if (candidats.length < 300) baseProspects.forEach(p => { if (deptsAutorises.includes(p.dept) && !etapesTournee.has(p.siret)) candidats.push(p); });
     for (const p of candidats) {
-      const nomAff = normaliserRecherche(getNomAffiche(p, getTravail(p)));
-      const villeNorm = normaliserRecherche(p.ville || "");
+      const nomAff = normaliserRecherche(getNomAffiche(p, getTravail(p))), villeNorm = normaliserRecherche(p.ville || "");
       let sc = 0;
       if (nomAff.length >= 4 && norm.includes(nomAff)) sc += 100;
       else {
         const motsNom = nomAff.split(" ").filter(w => w.length >= 3 && !stop.has(w));
-        let communs = 0;
-        motsNom.forEach(m => { if (motsPhrase.has(m)) communs++; });
+        let communs = 0; motsNom.forEach(m => { if (motsPhrase.has(m)) communs++; });
         if (communs > 0) sc += communs * 30 + (communs === motsNom.length ? 25 : 0);
       }
       if (sc > 0 && villeNorm.length >= 3 && norm.includes(villeNorm)) sc += 25;
       if (sc > 0 && etapesTournee.has(p.siret)) sc += 20;
       if (sc > bestScore) { bestScore = sc; meilleur = p; }
     }
-
     if (bestScore >= 30) return meilleur;
     const t = tournees[tourneeActiveId];
-    if (t && t.etapes && t.etapes.length) {
-      const idx = vocalEtapeIdx >= 0 && vocalEtapeIdx < t.etapes.length ? vocalEtapeIdx : 0;
-      return mapProspects.get(t.etapes[idx]) || null;
-    }
+    if (t?.etapes?.length) return mapProspects.get(t.etapes[vocalEtapeIdx >= 0 && vocalEtapeIdx < t.etapes.length ? vocalEtapeIdx : 0]) || null;
     return prospectsFiltres[0] || null;
   }
 
   function parserCommandeVocaleLocale(texte) {
     const norm = normaliserRecherche(texte);
     const res = { action: "visite", navMode: "", navIdx: -1, statut: "", concurrent: "", kg: "", responsable: "", coord: "", note: texte.trim() };
-
     const estDemandeNav = /(emmene|amene|guide|gps|itineraire|va vers|aller vers|demarre la tournee|lance la tournee|prospect suivant|etape suivante|prochain prospect|premier prospect)/.test(norm);
     const aInfosVisite = /(kilo|kg|lavazza|richard|proxi|france boissons|bono|segafredo|devis|echantillon|relancer|responsable|gerant|patron|0[1-9])/.test(norm);
     if (estDemandeNav && !aInfosVisite) {
       res.action = "nav";
       if (/(premier|1er|etape 1|numero 1|demarre|debut)/.test(norm)) res.navMode = "premier";
       else if (/(suivant|prochain|apres)/.test(norm)) res.navMode = "suivant";
-      else {
-        const mEt = norm.match(/(?:etape|prospect|numero)\s*(\d+)/);
-        if (mEt) { res.navMode = "index"; res.navIdx = Math.max(0, parseInt(mEt[1], 10) - 1); }
-        else res.navMode = "suivant";
-      }
+      else { const mEt = norm.match(/(?:etape|prospect|numero)\s*(\d+)/); res.navMode = mEt ? "index" : "suivant"; if (mEt) res.navIdx = Math.max(0, parseInt(mEt[1], 10) - 1); }
       return res;
     }
-
-    const mapConc = [
-      ["Café Richard", /(cafe richard|cafes richard|richard)/],
-      ["Lavazza", /(lavazza|lavaza)/],
-      ["Proxi Boissons", /(proxi boisson|proxi)/],
-      ["France Boissons", /(france boisson)/],
-      ["Bono", /\bbono\b/],
-      ["Segafredo", /(segafredo|segafreddo)/],
-      ["Autre", /(malongo|illy|meo|legal|jacobs|nespresso|l or|torrefacteur local|autre concurrent)/]
-    ];
+    const mapConc = [["Café Richard", /(cafe richard|cafes richard|richard)/], ["Lavazza", /(lavazza|lavaza)/], ["Proxi Boissons", /(proxi boisson|proxi)/], ["France Boissons", /(france boisson)/], ["Bono", /\bbono\b/], ["Segafredo", /(segafredo|segafreddo)/], ["Autre", /(malongo|illy|meo|legal|jacobs|nespresso|l or|autre concurrent)/]];
     for (const [label, rx] of mapConc) { if (rx.test(norm)) { res.concurrent = label; break; } }
-
     const mKg = norm.match(/(\d{1,4})\s*(?:kg|kilo|kilos)\s*(?:par\s*(mois|semaine|an))?/);
-    if (mKg) {
-      let v = parseInt(mKg[1], 10);
-      if (mKg[2] === "mois") v = v * 12;
-      else if (mKg[2] === "semaine") v = v * 52;
-      res.kg = v;
-    }
-
+    if (mKg) { let v = parseInt(mKg[1], 10); if (mKg[2] === "mois") v *= 12; else if (mKg[2] === "semaine") v *= 52; res.kg = v; }
     if (/(deja client|est client|notre client|client chez nous|client folliet)/.test(norm)) res.statut = "Déjà client";
     else if (/(devis|chiffrage|offre de prix|proposition)/.test(norm)) res.statut = "Devis à faire";
-    else if (/(echantillon|degustation|gouter|tester le cafe|laisser du cafe)/.test(norm)) res.statut = "Échantillonné";
-    else if (/(pas interesse|pas interessant|refus|ne veut pas|non interesse)/.test(norm)) res.statut = "Pas intéressant";
-    else if (/(fidele|bloque|engage|sous contrat|contrat verrouille)/.test(norm)) res.statut = "Très fidèle à la concurrence";
-    else if (/(repasser|revoir|absent|ferme|pas la|revenir)/.test(norm)) res.statut = "Repasser visiter";
-    else if (/(relancer|rappeler|rappel|contacter plus tard)/.test(norm)) res.statut = "À relancer";
-
+    else if (/(echantillon|degustation|gouter|tester le cafe)/.test(norm)) res.statut = "Échantillonné";
+    else if (/(pas interesse|pas interessant|refus|ne veut pas)/.test(norm)) res.statut = "Pas intéressant";
+    else if (/(fidele|bloque|engage|sous contrat)/.test(norm)) res.statut = "Très fidèle à la concurrence";
+    else if (/(repasser|revoir|absent|ferme|revenir)/.test(norm)) res.statut = "Repasser visiter";
+    else if (/(relancer|rappeler|rappel)/.test(norm)) res.statut = "À relancer";
     const txtEmail = texte.replace(/\s+arobase\s+/gi, "@").replace(/\s+point\s+/gi, ".");
     const mMail = txtEmail.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
     const mTel = texte.match(/(?:0|\+33\s?)[1-9](?:[\s.-]?\d{2}){4}/);
-    if (mTel && mMail) res.coord = `${mTel[0].trim()} / ${mMail[0].trim()}`;
-    else if (mTel) res.coord = mTel[0].trim();
-    else if (mMail) res.coord = mMail[0].trim();
-
+    res.coord = mTel && mMail ? `${mTel[0].trim()} / ${mMail[0].trim()}` : (mTel ? mTel[0].trim() : (mMail ? mMail[0].trim() : ""));
     const mResp = texte.match(/(?:responsable|gérant|gerant|patron|directeur|directrice|chef|contact|monsieur|madame|mme|m\.)\s+(?:s['’]appelle\s+|est\s+|c['’]est\s+)?([A-ZÀ-Ÿa-zà-ÿ'-]+(?:\s+[A-ZÀ-Ÿa-zà-ÿ'-]+)?)/i);
     if (mResp) {
       const stopFin = new Set(["et","il","elle","qui","est","son","sa","tel","telephone","mail","email","a","au","de","du","chez","pour","en","le","la","les","un","une","environ","avec","sur"]);
@@ -3006,88 +2740,50 @@
   }
 
   async function analyserAvecGeminiOptionnel(texte, cleApi) {
-    const prompt = `Tu es l'assistant vocal d'un CRM commercial de torréfacteur de café. Extrais en JSON pur (sans markdown) les champs suivants à partir de cette phrase dictée :
-{"action":"visite" ou "nav","navMode":"premier" ou "suivant" ou "","prospect_nom":"","statut":"parmi: À contacter, Repasser visiter, Échantillonné, Devis à faire, À relancer, Très fidèle à la concurrence, Pas intéressant, Déjà client, ou vide","concurrent":"parmi: Café Richard, Lavazza, Proxi Boissons, France Boissons, Bono, Segafredo, Autre, ou vide","kg":nombre annuel ou null,"responsable":"","coord":"tél ou email","note":"résumé propre"}
-Phrase : ${texte}`;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cleApi)}`;
-    const resp = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    const prompt = `Extrais en JSON pur : {"action":"visite"|"nav","navMode":"premier"|"suivant"|"","prospect_nom":"","statut":"","concurrent":"","kg":null,"responsable":"","coord":"","note":""}\nPhrase : ${texte}`;
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cleApi)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
     });
-    if (!resp.ok) throw new Error("Gemini API HTTP " + resp.status);
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
     const data = await resp.json();
     return JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
   }
 
   function majListeProspectsVocaux(filtre = "", siretChoisi = "") {
-    const sel = document.getElementById("vocProspectSelect");
-    const q = normaliserRecherche(filtre);
-    const etapesT = tournees[tourneeActiveId]?.etapes || [];
-    const deptsAutorises = getDeptsUtilisateur(utilisateurActif);
-
-    let liste = [];
-    const vus = new Set();
+    const sel = document.getElementById("vocProspectSelect"), q = normaliserRecherche(filtre);
+    const etapesT = tournees[tourneeActiveId]?.etapes || [], deptsAutorises = getDeptsUtilisateur(utilisateurActif);
+    let liste = []; const vus = new Set();
     const ajouter = (p) => { if (p && !vus.has(p.siret)) { vus.add(p.siret); liste.push(p); } };
-
     if (siretChoisi && mapProspects.has(siretChoisi)) ajouter(mapProspects.get(siretChoisi));
     etapesT.forEach(s => ajouter(mapProspects.get(s)));
-
     if (q) {
       for (const p of baseProspects) {
         if (!deptsAutorises.includes(p.dept) || estGiteOuParticulier(p)) continue;
-        const b = normaliserRecherche(`${getNomAffiche(p, getTravail(p))} ${p.ville} ${p.cp}`);
-        if (q.split(" ").every(m => b.includes(m))) { ajouter(p); if (liste.length >= 40) break; }
+        if (q.split(" ").every(m => normaliserRecherche(`${getNomAffiche(p, getTravail(p))} ${p.ville} ${p.cp}`).includes(m))) { ajouter(p); if (liste.length >= 40) break; }
       }
-    } else {
-      for (const p of prospectsFiltres.slice(0, 30)) ajouter(p);
-    }
-
-    sel.innerHTML = liste.map(p => {
-      const nom = getNomAffiche(p, getTravail(p));
-      const inT = etapesT.includes(p.siret) ? "[Tournée] " : "";
-      return `<option value="${p.siret}" ${p.siret === siretChoisi ? 'selected' : ''}>${inT}${nom} — ${p.cp} ${p.ville}</option>`;
-    }).join('');
+    } else { for (const p of prospectsFiltres.slice(0, 30)) ajouter(p); }
+    sel.innerHTML = liste.map(p => `<option value="${p.siret}" ${p.siret === siretChoisi ? 'selected' : ''}>${etapesT.includes(p.siret) ? "[Tournée] " : ""}${getNomAffiche(p, getTravail(p))} — ${p.cp} ${p.ville}</option>`).join('');
   }
 
   async function analyserTexteVocal() {
     const texte = (document.getElementById("vocalTranscript").value || "").trim();
     if (!texte) return showToast("Dictez ou saisissez d'abord une phrase", "err");
-
     document.getElementById("vocalActionNav").style.display = "none";
     document.getElementById("vocalStatusMsg").textContent = "Analyse en cours…";
-
     let parsed = parserCommandeVocaleLocale(texte);
     const cleGemini = localStorage.getItem("crm_gemini_api_key") || "";
     if (cleGemini) {
       try {
         const ia = await analyserAvecGeminiOptionnel(texte, cleGemini);
         if (ia && typeof ia === "object") {
-          parsed = {
-            action: ia.action || parsed.action,
-            navMode: ia.navMode || parsed.navMode,
-            navIdx: parsed.navIdx,
-            prospect_nom: ia.prospect_nom || "",
-            statut: STATUTS_DISPONIBLES.includes(ia.statut) ? ia.statut : parsed.statut,
-            concurrent: CONCURRENTS_LISTE.includes(ia.concurrent) ? ia.concurrent : parsed.concurrent,
-            kg: ia.kg ?? parsed.kg,
-            responsable: ia.responsable || parsed.responsable,
-            coord: ia.coord || parsed.coord,
-            note: ia.note || parsed.note
-          };
+          parsed = { ...parsed, action: ia.action || parsed.action, navMode: ia.navMode || parsed.navMode, prospect_nom: ia.prospect_nom || "", statut: STATUTS_DISPONIBLES.includes(ia.statut) ? ia.statut : parsed.statut, concurrent: CONCURRENTS_LISTE.includes(ia.concurrent) ? ia.concurrent : parsed.concurrent, kg: ia.kg ?? parsed.kg, responsable: ia.responsable || parsed.responsable, coord: ia.coord || parsed.coord, note: ia.note || parsed.note };
         }
-      } catch (e) { console.warn("Fallback analyse locale :", e); }
+      } catch {}
     }
-
-    if (parsed.action === "nav") {
-      document.getElementById("vocalPreview").classList.remove("visible");
-      lancerActionTourneeVocale(parsed.navMode || "suivant", parsed.navIdx);
-      return;
-    }
-
+    if (parsed.action === "nav") { document.getElementById("vocalPreview").classList.remove("visible"); lancerActionTourneeVocale(parsed.navMode || "suivant", parsed.navIdx); return; }
     const prospect = trouverMeilleurProspectVocal(parsed.prospect_nom ? `${parsed.prospect_nom} ${texte}` : texte);
     const t = prospect ? getTravail(prospect) : null;
-
     majListeProspectsVocaux("", prospect ? prospect.siret : "");
     document.getElementById("vocStatut").value = parsed.statut || (t?.statut || "À contacter");
     document.getElementById("vocConcurrent").value = parsed.concurrent || (t?.concurrent || "");
@@ -3095,66 +2791,40 @@ Phrase : ${texte}`;
     document.getElementById("vocResp").value = parsed.responsable || (t?.contactNom || "");
     document.getElementById("vocCoord").value = parsed.coord || (t?.contactCoord || "");
     document.getElementById("vocNote").value = parsed.note || texte;
-
-    const aTournee = !!(tourneeActiveId && tournees[tourneeActiveId]?.etapes?.length);
-    document.getElementById("btnVocSaveNext").style.display = aTournee ? "flex" : "none";
+    document.getElementById("btnVocSaveNext").style.display = tourneeActiveId && tournees[tourneeActiveId]?.etapes?.length ? "flex" : "none";
     document.getElementById("vocalPreview").classList.add("visible");
-    document.getElementById("vocalStatusMsg").textContent = prospect
-      ? `Prospect trouvé : ${getNomAffiche(prospect, t)}`
-      : "Sélectionnez le prospect puis validez.";
+    document.getElementById("vocalStatusMsg").textContent = prospect ? `Prospect trouvé : ${getNomAffiche(prospect, t)}` : "Sélectionnez le prospect puis validez.";
   }
 
   function validerEnregistrementVocal(allerSuivant = false) {
-    const siret = document.getElementById("vocProspectSelect").value;
-    const p = mapProspects.get(siret);
+    const siret = document.getElementById("vocProspectSelect").value, p = mapProspects.get(siret);
     if (!p) return showToast("Sélectionnez un prospect", "err");
-
-    const statut = document.getElementById("vocStatut").value;
-    const conc = document.getElementById("vocConcurrent").value;
-    const kgRaw = document.getElementById("vocKg").value;
-    const resp = document.getElementById("vocResp").value.trim();
-    const coord = document.getElementById("vocCoord").value.trim();
-    const note = document.getElementById("vocNote").value.trim();
-
-    const t = getTravail(p);
-    const details = [];
+    const statut = document.getElementById("vocStatut").value, conc = document.getElementById("vocConcurrent").value;
+    const kgRaw = document.getElementById("vocKg").value, resp = document.getElementById("vocResp").value.trim();
+    const coord = document.getElementById("vocCoord").value.trim(), note = document.getElementById("vocNote").value.trim();
+    const t = getTravail(p), details = [];
     if (conc) details.push(`Concurrent : ${conc}`);
     if (kgRaw) details.push(`Vol : ${kgRaw} kg/an`);
     if (resp) details.push(`Resp : ${resp}`);
     if (coord) details.push(`Contact : ${coord}`);
     if (note) details.push(note);
     const texteFinal = details.join(" • ") || "Visite enregistrée à la voix";
-
     const now = new Date().toLocaleDateString('fr-FR') + " " + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const commentaires = [{ date: now, auteur: utilisateurActif, texte: `[Vocal] ${texteFinal}` }, ...t.commentaires];
-
-    const patch = {
-      statut, commentaires, attribueA: t.attribueA || utilisateurActif,
-      concurrent: conc, contactNom: resp, contactCoord: coord
-    };
+    const patch = { statut, commentaires: [{ date: now, auteur: utilisateurActif, texte: `[Vocal] ${texteFinal}` }, ...t.commentaires], attribueA: t.attribueA || utilisateurActif, concurrent: conc, contactNom: resp, contactCoord: coord };
     if (kgRaw !== "" && kgRaw !== undefined) patch.kgOverride = Math.max(0, parseInt(kgRaw, 10));
-
     sauvegarderProspect(siret, patch);
     enregistrerActivite(siret, getNomAffiche(p, t), "Note", `[Vocal] ${texteFinal}`);
     if (statut !== t.statut) enregistrerActivite(siret, getNomAffiche(p, t), "Statut", `Passé en « ${statut} »`);
-
     const etapes = tournees[tourneeActiveId]?.etapes || [];
-    const idxDansT = etapes.indexOf(siret);
-    if (idxDansT >= 0) vocalEtapeIdx = idxDansT;
-
+    if (etapes.indexOf(siret) >= 0) vocalEtapeIdx = etapes.indexOf(siret);
     parlerVocal(`C'est enregistré pour ${getNomAffiche(p, t)}.`);
     showToast(`Enregistré pour ${getNomAffiche(p, t)} • +1 porte`, "ok");
-
-    if (allerSuivant && etapes.length) {
-      document.getElementById("vocalPreview").classList.remove("visible");
-      lancerActionTourneeVocale("suivant");
-    } else {
-      fermerModalVocal();
-    }
+    if (allerSuivant && etapes.length) { document.getElementById("vocalPreview").classList.remove("visible"); lancerActionTourneeVocale("suivant"); }
+    else fermerModalVocal();
   }
 
   // ============================================================================
-  // ADMINISTRATION : GESTION DES PARTICIPANTS, RÔLES & DÉPARTEMENTS
+  // ADMINISTRATION : AJOUTER, MODIFIER, COUPER OU SUPPRIMER UN PARTICIPANT
   // ============================================================================
   let adminEditEmail = "";
 
@@ -3169,15 +2839,11 @@ Phrase : ${texte}`;
     document.getElementById("sheetAdmin").classList.add("open");
   }
 
-  function fermerModalAdmin() {
-    document.getElementById("sheetAdmin").classList.remove("open");
-  }
+  function fermerModalAdmin() { document.getElementById("sheetAdmin").classList.remove("open"); }
 
   function appliquerPresetDeptsAdmin(preset) {
     const cible = preset === "NORMANDIE" ? DEPTS_NORMANDIE : (preset === "BRETAGNE" ? DEPTS_BRETAGNE : TOUS_DEPTS_BASE);
-    document.querySelectorAll('input[name="admDept"]').forEach(cb => {
-      cb.checked = cible.includes(cb.value);
-    });
+    document.querySelectorAll('input[name="admDept"]').forEach(cb => { cb.checked = cible.includes(cb.value); });
     if (preset === "BRETAGNE") document.getElementById("admPole").value = "BRETAGNE";
     else if (preset === "NORMANDIE") document.getElementById("admPole").value = "NORMANDIE";
   }
@@ -3188,8 +2854,7 @@ Phrase : ${texte}`;
     document.getElementById("btnAdminCancelEdit").style.display = "none";
     document.getElementById("admNom").value = "";
     const emailEl = document.getElementById("admEmail");
-    emailEl.value = "";
-    emailEl.disabled = false;
+    emailEl.value = ""; emailEl.disabled = false;
     document.getElementById("admPass").value = "";
     document.getElementById("admPassWrap").style.display = "block";
     document.getElementById("admRole").value = "commercial";
@@ -3206,16 +2871,13 @@ Phrase : ${texte}`;
     document.getElementById("btnAdminCancelEdit").style.display = "inline-flex";
     document.getElementById("admNom").value = u.nom || "";
     const emailEl = document.getElementById("admEmail");
-    emailEl.value = u.email || "";
-    emailEl.disabled = true;
+    emailEl.value = u.email || ""; emailEl.disabled = true;
     document.getElementById("admPassWrap").style.display = "none";
     document.getElementById("admRole").value = u.role || "commercial";
     document.getElementById("admPole").value = u.pole || "NORMANDIE";
     document.getElementById("btnAdminSave").textContent = "Enregistrer les modifications";
     const deptsSet = new Set(u.depts || []);
-    document.querySelectorAll('input[name="admDept"]').forEach(cb => {
-      cb.checked = deptsSet.has(cb.value);
-    });
+    document.querySelectorAll('input[name="admDept"]').forEach(cb => { cb.checked = deptsSet.has(cb.value); });
     document.getElementById("adminFormBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
@@ -3246,13 +2908,12 @@ Phrase : ${texte}`;
               <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${u.email} • ${poleLbl}</div>
             </div>
           </div>
-          <div style="font-size:0.75rem;color:#3f3f46;">
-            <strong>Départements :</strong> ${deptsTxt}
-          </div>
+          <div style="font-size:0.75rem;color:#3f3f46;"><strong>Départements :</strong> ${deptsTxt}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-ghost btn-sm" onclick="editerUtilisateurAdmin('${u.email}')">Modifier</button>
             <button type="button" class="btn-ghost btn-sm" onclick="reinitMdpUtilisateurAdmin('${u.email}')">Réinit. mot de passe</button>
             ${!isSelf ? `<button type="button" class="${actif ? 'btn-danger-soft' : 'btn-green'} btn-sm" onclick="toggleActifUtilisateurAdmin('${u.email}')">${actif ? "Couper l'accès" : "Réactiver"}</button>` : ''}
+            ${!isSelf ? `<button type="button" class="btn-danger-solid btn-sm" onclick="supprimerUtilisateurAdmin('${u.email}')">Supprimer</button>` : ''}
           </div>
         </div>
       `;
@@ -3274,43 +2935,27 @@ Phrase : ${texte}`;
 
     const btn = document.getElementById("btnAdminSave");
     btn.disabled = true;
-
     try {
       let msgSuite = "";
       if (!adminEditEmail) {
-        if (pass.length < 6) {
-          btn.disabled = false;
-          return showToast("Mot de passe : 6 caractères minimum", "err");
-        }
-        // Création du compte Firebase Auth via une instance secondaire (pour ne pas déconnecter l'admin)
-        const secName = "AdminCreate_" + Date.now();
-        const secApp = firebase.initializeApp(FIREBASE_CONFIG, secName);
+        if (pass.length < 6) { btn.disabled = false; return showToast("Mot de passe : 6 caractères minimum", "err"); }
+        const secApp = firebase.initializeApp(FIREBASE_CONFIG, "AdminCreate_" + Date.now());
         try {
           await secApp.auth().createUserWithEmailAndPassword(email, pass);
           await secApp.auth().signOut();
           msgSuite = "Compte créé et actif immédiatement !";
         } catch (authErr) {
-          if (authErr.code === "auth/email-already-in-use") {
-            msgSuite = "Compte déjà existant : profil & départements mis à jour.";
-          } else {
-            throw authErr;
-          }
-        } finally {
-          await secApp.delete().catch(() => {});
-        }
+          if (authErr.code === "auth/email-already-in-use") msgSuite = "Compte réactivé : profil & départements mis à jour.";
+          else throw authErr;
+        } finally { await secApp.delete().catch(() => {}); }
       } else {
         msgSuite = `Profil de ${nom} mis à jour.`;
       }
 
       const existant = getProfilParEmail(email);
       await db.collection("utilisateurs").doc(email).set({
-        email,
-        nom,
-        role: ADMIN_EMAILS.includes(email) ? "admin" : role,
-        pole,
-        depts,
-        actif: existant ? existant.actif !== false : true,
-        updatedAt: Date.now()
+        email, nom, role: ADMIN_EMAILS.includes(email) ? "admin" : role, pole, depts,
+        actif: existant ? existant.actif !== false : true, updatedAt: Date.now()
       }, { merge: true });
 
       showToast(msgSuite, "ok");
@@ -3318,28 +2963,36 @@ Phrase : ${texte}`;
     } catch (err) {
       console.error(err);
       showToast("Erreur : " + (err.message || err.code), "err");
-    } finally {
-      btn.disabled = false;
-    }
+    } finally { btn.disabled = false; }
   }
 
   async function toggleActifUtilisateurAdmin(email) {
     if (!estAdmin(utilisateurEmail)) return;
     const eLow = email.toLowerCase();
-    if (ADMIN_EMAILS.includes(eLow) || eLow === utilisateurEmail) {
-      return showToast("Impossible de couper votre propre accès admin", "err");
-    }
+    if (ADMIN_EMAILS.includes(eLow) || eLow === utilisateurEmail) return showToast("Impossible de couper votre propre accès admin", "err");
     const u = getProfilParEmail(eLow);
     if (!u) return;
     const nouvelEtat = !(u.actif !== false);
     if (!nouvelEtat && !confirm(`Couper immédiatement l'accès de ${u.nom} (${u.email}) ?`)) return;
     try {
-      await db.collection("utilisateurs").doc(eLow).set({
-        ...u, actif: nouvelEtat, updatedAt: Date.now()
-      }, { merge: true });
+      await db.collection("utilisateurs").doc(eLow).set({ ...u, actif: nouvelEtat, updatedAt: Date.now() }, { merge: true });
       showToast(nouvelEtat ? `Accès réactivé pour ${u.nom}` : `Accès coupé pour ${u.nom}`, nouvelEtat ? "ok" : "info");
+    } catch { showToast("Erreur Firestore : vérifiez vos règles", "err"); }
+  }
+
+  async function supprimerUtilisateurAdmin(email) {
+    if (!estAdmin(utilisateurEmail)) return;
+    const eLow = email.toLowerCase();
+    if (ADMIN_EMAILS.includes(eLow) || eLow === utilisateurEmail) return showToast("Impossible de supprimer le compte admin principal", "err");
+    const u = getProfilParEmail(eLow);
+    if (!u) return;
+    if (!confirm(`Supprimer définitivement ${u.nom} (${u.email}) de l'application ?\n\nSon accès sera immédiatement bloqué (ses anciennes notes de visite resteront conservées).`)) return;
+    try {
+      await db.collection("utilisateurs").doc(eLow).delete();
+      if (adminEditEmail === eLow) resetFormAdmin();
+      showToast(`${u.nom} supprimé de l'application`, "info");
     } catch (e) {
-      showToast("Erreur Firestore : vérifiez vos règles", "err");
+      showToast("Erreur lors de la suppression : " + (e.message || e.code), "err");
     }
   }
 
@@ -3348,9 +3001,7 @@ Phrase : ${texte}`;
     try {
       await auth.sendPasswordResetEmail(email);
       showToast(`E-mail de réinitialisation envoyé à ${email}`, "ok");
-    } catch (e) {
-      showToast("Erreur d'envoi : " + (e.message || e.code), "err");
-    }
+    } catch (e) { showToast("Erreur d'envoi : " + (e.message || e.code), "err"); }
   }
 </script>
 </body>
