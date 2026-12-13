@@ -193,9 +193,10 @@
     .card-title { font-weight: 700; font-size: 0.92rem; color: var(--coffee-dark); cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
     .juridique-sub { font-size: 0.69rem; color: #9ca3af; font-style: italic; }
     .score-pill { padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+    .pot-graal { background: linear-gradient(135deg, #991b1b, #b45309); color: #fff; box-shadow: 0 1px 4px rgba(153,27,27,0.35); }
     .pot-tres-eleve { background: #fee2e2; color: var(--hot); }
     .pot-eleve { background: #fef3c7; color: #b45309; }
-    .pot-moyen { background: #dbeafe; color: var(--cool); }
+    .pot-moyen { background: #f3f4f6; color: #6b7280; }
 
     /* BADGES ROUGES TRÈS VISIBLES RJ / LJ */
     .badge-rj {
@@ -230,6 +231,7 @@
       display: inline-flex; align-items: center; gap: 4px;
     }
     .btn-situer { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .btn-gmaps { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
     .btn-gps { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
     .btn-tel { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
 
@@ -434,7 +436,8 @@
           <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Brasserie ou Café-Restaurant" onchange="onMultiChange()" /> Brasserie ou Café-Restaurant</label>
           <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Boulangerie" onchange="onMultiChange()" /> Boulangerie</label>
           <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Restaurant" onchange="onMultiChange()" /> Restaurant</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="EHPAD privé ou Clinique" onchange="onMultiChange()" /> EHPAD privé ou Clinique</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="EHPAD / Hôpital / Clinique" onchange="onMultiChange()" /> 🏥 EHPAD / Hôpital / Clinique</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Casino" onchange="onMultiChange()" /> 🎰 Casino</label>
           <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Caserne de pompiers" onchange="onMultiChange()" /> 🚒 Caserne de pompiers</label>
           <label class="multi-dd-item"><input type="checkbox" name="fCat" value="Parcs, Zoos & Loisirs" onchange="onMultiChange()" /> 🎢 Parcs, Zoos & Loisirs</label>
         </div>
@@ -443,10 +446,10 @@
       <div class="multi-dd" id="dd-kg">
         <button type="button" class="multi-dd-btn" onclick="toggleDD('dd-kg', event)">☕ Kg/an <span id="cnt-kg"></span> ▾</button>
         <div class="multi-dd-menu" onclick="event.stopPropagation()">
-          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="0-99" onchange="onMultiChange()" /> &lt; 100 kg/an</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="100-199" onchange="onMultiChange()" /> 100 à 199 kg/an</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="200-349" onchange="onMultiChange()" /> 200 à 349 kg/an</label>
-          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="350+" onchange="onMultiChange()" /> 350 kg/an et +</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="0-99" onchange="onMultiChange()" /> &lt; 100 kg/an (Secondaire)</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="100-299" onchange="onMultiChange()" /> 100 à 299 kg/an</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="300-499" onchange="onMultiChange()" /> 🔥 300 à 499 kg/an</label>
+          <label class="multi-dd-item"><input type="checkbox" name="fKg" value="500+" onchange="onMultiChange()" /> 🏆 500 kg/an et + (Graal)</label>
         </div>
       </div>
 
@@ -629,9 +632,6 @@
   ];
 
   const GROUPES_CHAINES_JS = [
-    "ACCOR", "IBIS", "NOVOTEL", "MERCURE", "CAMPANILE", "B&B HOTEL", "PREMIERE CLASSE", "PREMIÈRE CLASSE",
-    "KYRIAD", "HOTEL F1", "HOTELF1", "BEST WESTERN", "BRIT HOTEL", "THE ORIGINALS",
-    "GOLDEN TULIP", "HOLIDAY INN", "PULLMAN", "SOFITEL",
     "STARBUCKS", "COLUMBUS CAFE", "COSTA COFFEE",
     "PAUL ", "BRIOCHE DOREE", "BRIOCHE DORÉE", "LA MIE CALINE", "LA MIE CÂLINE",
     "MARIE BLACHERE", "MARIE BLACHÈRE", "ANGE ", "FEUILLETTE", "BOULANGERIE LOUISE",
@@ -641,6 +641,7 @@
   ];
 
   function detecterChaine(p) {
+    if (p.categorie === "Hôtels") return false;
     const txt = `${p.nom || ''} ${p.nom_juridique || ''}`.toUpperCase();
     return GROUPES_CHAINES_JS.some(g => txt.includes(g));
   }
@@ -908,6 +909,7 @@
       attribueA: s.attribueA || attribDefaut,
       dernierTs: s.dernierTs || 0,
       commentaires: Array.isArray(s.commentaires) ? s.commentaires : [],
+      nomOverride: s.nomOverride || "",
       kgOverride: s.kgOverride ?? null,
       chambresOverride: s.chambresOverride ?? null,
       etoilesOverride: s.etoilesOverride ?? null,
@@ -934,17 +936,40 @@
     };
   }
 
+  function getNomAffiche(p, t) {
+    return (t?.nomOverride || "").trim() || p.nom || "Établissement";
+  }
+
+  function urlGoogleMapsFiche(p) {
+    // Ouvre Google Maps directement sur l'adresse exacte (ou coordonnées) pour voir le vrai nom commercial sur le bâtiment
+    const cible = (p.adresse && p.adresse.trim().length > 6) ? p.adresse.trim() : `${p.lat},${p.lon}`;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cible)}`;
+  }
+
+  function calcPtsCoeurCafe(kg, ch, isHotel) {
+    const ptsVol = kg >= 500 ? 65 : (kg >= 300 ? 48 : (kg >= 180 ? 32 : (kg >= 100 ? 18 : 0)));
+    const ptsHotel = isHotel ? (ch >= 80 ? 60 : (ch >= 50 ? 48 : (ch > 30 ? 38 : 0))) : 0;
+    return Math.max(ptsVol, ptsHotel);
+  }
+
   function getScoreActif(p, t) {
     let base = campagneActive === "FRESH_SHAKE" ? (p.score_fs ?? p.score ?? 0) : (p.score ?? 0);
     const bf = p.flags || {};
 
     if (campagneActive === "CAFE") {
+      // Recalcul en direct si le volume ou le nb de chambres a été corrigé sur le terrain
+      if (t.kgOverride !== null || t.chambresOverride !== null) {
+        const isHotel = p.categorie === "Hôtels";
+        const oldCoeur = calcPtsCoeurCafe(p.kg_estimes || 0, p.nb_chambres || 0, isHotel);
+        const newCoeur = calcPtsCoeurCafe(t.kgOverride ?? (p.kg_estimes || 0), t.chambresOverride ?? (p.nb_chambres || 0), isHotel);
+        base += (newCoeur - oldCoeur);
+      }
       let bonusTerrain = 0;
-      if (t.flags.maitre_restaurateur && !bf.maitre_restaurateur) bonusTerrain += 12;
-      if (t.flags.routier && !bf.routier) bonusTerrain += 12;
-      if (t.flags.michelin && !bf.michelin) bonusTerrain += 10;
-      if (t.flags.gault_millau && !bf.gault_millau) bonusTerrain += 8;
-      if (t.flags.routard && !bf.routard) bonusTerrain += 8;
+      if (t.flags.maitre_restaurateur && !bf.maitre_restaurateur) bonusTerrain += 6;
+      if (t.flags.routier && !bf.routier) bonusTerrain += 7;
+      if (t.flags.michelin && !bf.michelin) bonusTerrain += 6;
+      if (t.flags.gault_millau && !bf.gault_millau) bonusTerrain += 6;
+      if (t.flags.routard && !bf.routard) bonusTerrain += 6;
       base += Math.min(15, bonusTerrain);
     }
 
@@ -1031,14 +1056,15 @@
       if (users.length && !users.some(u => u === "__NONE__" ? !t.attribueA : t.attribueA === u)) return false;
       if (depts.length && !depts.includes(p.dept)) return false;
       if (cp && !(p.cp || "").startsWith(cp)) return false;
-      if (cats.length && !cats.includes(p.categorie)) return false;
+      const catNorm = p.categorie === "EHPAD privé ou Clinique" ? "EHPAD / Hôpital / Clinique" : p.categorie;
+      if (cats.length && !cats.includes(catNorm)) return false;
       if (statuts.length && !statuts.includes(t.statut)) return false;
-      if (kgR.length && !kgR.some(r => r==="0-99"?kg<100 : r==="100-199"?(kg>=100&&kg<200) : r==="200-349"?(kg>=200&&kg<350) : kg>=350)) return false;
+      if (kgR.length && !kgR.some(r => r==="0-99"?kg<100 : r==="100-299"?(kg>=100&&kg<300) : r==="300-499"?(kg>=300&&kg<500) : kg>=500)) return false;
       if (chR.length && (!ch || !chR.some(r => r==="1-29"?ch<30 : r==="30-59"?(ch>=30&&ch<60) : r==="60-99"?(ch>=60&&ch<100) : ch>=100))) return false;
       if (reqTer && !t.flags.terrasse_cc) return false;
       if (reqHR && !t.flags.hotel_resto) return false;
       if (q) {
-        const blob = `${p.siret} ${p.nom} ${p.nom_juridique||''} ${p.ville} ${p.cp} ${p.adresse} ${t.procedureActive} ${t.concurrent} ${t.commentaires.map(c=>c.texte).join(' ')}`.toLowerCase();
+        const blob = `${p.siret} ${t.nomOverride||''} ${p.nom} ${p.nom_juridique||''} ${p.ville} ${p.cp} ${p.adresse} ${t.procedureActive} ${t.concurrent} ${t.commentaires.map(c=>c.texte).join(' ')}`.toLowerCase();
         if (!blob.includes(q)) return false;
       }
       return true;
@@ -1071,12 +1097,15 @@
     container.innerHTML = slice.map(p => {
       const t = getTravail(p);
       const score = getScoreActif(p, t);
+      const nomAffiche = getNomAffiche(p, t);
+      const sousTitreJur = t.nomOverride ? (p.nom_juridique || p.nom) : p.nom_juridique;
       const kg = t.kgOverride ?? p.kg_estimes;
       const ch = t.chambresOverride ?? p.nb_chambres;
       const etoiles = t.etoilesOverride !== null ? t.etoilesOverride : (p.etoiles || 0);
       const siretAffiche = String(p.siret || '').match(/^\d{14}$/) ? `SIRET : ${p.siret}` : `Réf. : ${p.siret}`;
       const estOuvert = ouvertsSet.has(p.siret);
-      const clsPot = score >= 70 ? "pot-tres-eleve" : (score >= 48 ? "pot-eleve" : "pot-moyen");
+      const clsPot = score >= 80 ? "pot-graal" : (score >= 65 ? "pot-tres-eleve" : (score >= 45 ? "pot-eleve" : "pot-moyen"));
+      const iconPot = score >= 80 ? "🏆 " : (score >= 65 ? "🔥 " : (score >= 45 ? "⭐ " : ""));
       const dansT = etapesActives.includes(p.siret);
       const dStr = userPos ? `${distKm(userPos.lat, userPos.lon, p.lat, p.lon).toFixed(1)} km` : "";
       const proc = t.procedureActive;
@@ -1090,13 +1119,13 @@
             <div>
               <div class="card-title" onclick="zoomerProspect('${p.siret}')">
                 ${badgeProc}
-                <span>${t.flags.fresh_shake ? '🥤 ' : ''}${p.nom}</span>
+                <span>${t.flags.fresh_shake ? '🥤 ' : ''}${nomAffiche}</span>
               </div>
-              ${p.nom_juridique ? `<div class="juridique-sub">${p.nom_juridique}</div>` : ''}
+              ${sousTitreJur && sousTitreJur.toUpperCase() !== nomAffiche.toUpperCase() ? `<div class="juridique-sub">${sousTitreJur}</div>` : ''}
               <div style="font-size:0.74rem;color:#6b7280;">${p.adresse || p.cp + ' ' + p.ville}</div>
               <div class="siret-line">${siretAffiche}</div>
             </div>
-            <span class="score-pill ${clsPot}">${score}/100</span>
+            <span class="score-pill ${clsPot}">${iconPot}${score}/100</span>
           </div>
 
           ${proc ? `<div class="alert-proc-box">${proc === "LJ" ? "⛔ LIQUIDATION JUDICIAIRE" : "⚠️ REDRESSEMENT JUDICIAIRE"}${p.procedure_date ? ` (${p.procedure_date})` : ""}${p.procedure_detail ? ` — ${p.procedure_detail}` : ""}</div>` : ""}
@@ -1119,6 +1148,7 @@
           </div>
           <div class="quick-geo-bar">
             <button class="btn-situer" onclick="zoomerProspect('${p.siret}')">🗺️ Situer</button>
+            <a class="btn-gmaps" href="${urlGoogleMapsFiche(p)}" target="_blank" title="Voir l'enseigne réelle à cette adresse sur Google Maps">📍 Google Maps</a>
             <a class="btn-gps" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank">🧭 GPS</a>
             ${p.tel ? `<a class="btn-tel" href="tel:${p.tel}">📞 Appeler</a>` : ''}
             ${p.site ? `<a class="btn-tel" href="${p.site.startsWith('http')?p.site:'https://'+p.site}" target="_blank">🌐 Site</a>` : ''}
@@ -1135,6 +1165,9 @@
           <div class="drawer ${estOuvert ? 'open' : ''}">
             <div class="photo-box" id="photo-${p.siret}"><span style="font-size:0.72rem;color:#64748b;">Chargement photo...</span></div>
             <div class="edit-metrics">
+              <label style="width:100%;">✏️ Nom commercial (Google Maps) :
+                <input type="text" style="width:100%;margin-top:3px;padding:4px 6px;border:1px solid #bbf7d0;border-radius:5px;font-size:0.75rem;" value="${nomAffiche.replace(/"/g,'&quot;')}" placeholder="Renommer avec le vrai nom d'enseigne..." onchange="majNomCommercial('${p.siret}', this.value)" />
+              </label>
               <label>👤 Commercial :
                 <select onchange="majAttribution('${p.siret}', this.value)">
                   <option value="">Non attribué</option>
@@ -1225,6 +1258,13 @@
     sauvegarderProspect(siret, { attribueA });
     enregistrerActivite(siret, p.nom, "Attribution", attribueA || "Retirée");
   }
+  function majNomCommercial(siret, val) {
+    const p = mapProspects.get(siret);
+    const nomClean = (val || "").trim();
+    const override = (nomClean && nomClean.toUpperCase() !== (p.nom || "").toUpperCase()) ? nomClean : "";
+    sauvegarderProspect(siret, { nomOverride: override });
+    if (override) enregistrerActivite(siret, override, "Enseigne", `Renommé (« ${p.nom} » → « ${override} »)`);
+  }
   function majKg(siret, val) {
     const p = mapProspects.get(siret);
     const kg = Math.max(0, parseInt(val || "0", 10));
@@ -1298,15 +1338,16 @@
       m.bindPopup(`
         <div style="min-width:190px;">
           ${procHtml}
-          <strong>${p.nom}</strong>${p.categorie === "Hôtels" && (t.etoilesOverride ?? p.etoiles) ? ` <span style="color:#b45309;">${'★'.repeat(t.etoilesOverride ?? p.etoiles)}</span>` : ''} (${score}/100)<br/>
+          <strong>${getNomAffiche(p, t)}</strong>${p.categorie === "Hôtels" && (t.etoilesOverride ?? p.etoiles) ? ` <span style="color:#b45309;">${'★'.repeat(t.etoilesOverride ?? p.etoiles)}</span>` : ''} (${score}/100)<br/>
           <small>${p.categorie} • ~${t.kgOverride ?? p.kg_estimes} kg/an</small><br/>
           <small style="color:#6b7280;">${p.adresse || p.ville}</small><br/>
           <small style="color:#6b7280;font-family:monospace;">SIRET : ${p.siret}</small>
-          <div style="display:flex;gap:5px;margin-top:8px;">
+          <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;">
             <button onclick="basculerDansTournee('${p.siret}')" style="flex:1;background:${dansT ? '#dc2626' : '#c87d4b'};color:#fff;border:none;padding:5px 7px;border-radius:5px;font-weight:700;">
               ${dansT ? '✕ Retirer' : '+ Tournée'}
             </button>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;padding:5px 8px;border-radius:5px;font-weight:700;">🧭 GPS</a>
+            <a href="${urlGoogleMapsFiche(p)}" target="_blank" style="background:#d97706;color:#fff;text-decoration:none;padding:5px 7px;border-radius:5px;font-weight:700;">📍 Maps</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;padding:5px 7px;border-radius:5px;font-weight:700;">🧭 GPS</a>
           </div>
         </div>
       `);
@@ -1565,7 +1606,7 @@
       return `<div class="etape-item">
         <span class="etape-badge ${isResp ? 'resp' : ''}">${i+1}</span>
         <div style="flex:1;cursor:pointer;" onclick="zoomerProspect('${p.siret}')">
-          <strong>${p.nom}</strong><br/><span style="color:#6b7280;">${p.cp} ${p.ville}</span>
+          <strong>${getNomAffiche(p, getTravail(p))}</strong><br/><span style="color:#6b7280;">${p.cp} ${p.ville}</span>
         </div>
         <div style="display:flex;gap:3px;">
           <button class="btn-light btn-sm" onclick="deplacerEtape(${i},-1)">▲</button>
@@ -1597,7 +1638,7 @@
     const etapesTxt = (t.etapes || []).map((siret, i) => {
       const p = mapProspects.get(siret);
       if (!p) return "";
-      return `${i + 1}. ${p.nom} — ${p.adresse || (p.cp + " " + p.ville)} (~${p.kg_estimes || 0} kg/an)`;
+      return `${i + 1}. ${getNomAffiche(p, getTravail(p))} — ${p.adresse || (p.cp + " " + p.ville)} (~${p.kg_estimes || 0} kg/an)`;
     }).filter(Boolean).join("\n");
 
     const sujet = `Nouvelle tournée assignée : ${t.nom}`;

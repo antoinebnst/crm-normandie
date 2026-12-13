@@ -28,9 +28,10 @@ CIBLES_NAF = [
     {"naf": "56.10A", "categorie": "Restaurant", "effectif_min": "01"},
     {"naf": "10.71C", "categorie": "Boulangerie", "effectif_min": "01"},
     {"naf": "10.71D", "categorie": "Boulangerie", "effectif_min": "01"},
-    {"naf": "87.10A", "categorie": "EHPAD privé ou Clinique", "effectif_min": "03"},
-    {"naf": "87.30A", "categorie": "EHPAD privé ou Clinique", "effectif_min": "03"},
-    {"naf": "86.10Z", "categorie": "EHPAD privé ou Clinique", "effectif_min": "11"},
+    {"naf": "87.10A", "categorie": "EHPAD / Hôpital / Clinique", "effectif_min": "03"},
+    {"naf": "87.30A", "categorie": "EHPAD / Hôpital / Clinique", "effectif_min": "03"},
+    {"naf": "86.10Z", "categorie": "EHPAD / Hôpital / Clinique", "effectif_min": "11"},
+    {"naf": "92.00Z", "categorie": "Casino", "effectif_min": "02"},
     {"naf": "93.21Z", "categorie": "Parcs, Zoos & Loisirs", "effectif_min": "00"},
     {"naf": "91.04Z", "categorie": "Parcs, Zoos & Loisirs", "effectif_min": "00"},
     {"naf": "93.29Z", "categorie": "Parcs, Zoos & Loisirs", "effectif_min": "01"},
@@ -40,12 +41,19 @@ MOTS_EXCLUSION_PUBLIC = [
     "MAIRIE", "COMMUNE DE", "VILLE DE", "DEPARTEMENT", "DÉPARTEMENT", "REGION ", "RÉGION ",
     "PREFECTURE", "PRÉFECTURE", "SOUS-PREFECTURE", "CCAS", "CIAS", "INTERCOMMUNAL",
     "COMMUNAUTE DE COMMUNES", "COMMUNAUTÉ DE COMMUNES", "METROPOLE", "MÉTROPOLE",
-    "CENTRE HOSPITALIER", "HOPITAL PUBLIC", "HÔPITAL PUBLIC", "CHU ", "CHI ", "EPSM",
-    "ETABLISSEMENT PUBLIC", "ÉTABLISSEMENT PUBLIC", "CROUS", "UNIVERSITE", "UNIVERSITÉ",
+    "CROUS", "UNIVERSITE", "UNIVERSITÉ",
     "LYCEE ", "LYCÉE ", "COLLEGE ", "COLLÈGE ", "ECOLE PUBLIQUE", "ÉCOLE PUBLIQUE",
     "MINISTERE", "MINISTÈRE", "ARMEE", "ARMÉE", "GENDARMERIE", "POLICE",
-    "SODEXO", "ELIOR", "COMPASS", "API RESTAURATION", "CONVIVIO", "RESTORIA",
-    "KORIAN", "ORPEA", "EMEIS", "DOMUSVI", "COLISEE", "COLISÉE"
+    "SODEXO", "ELIOR", "COMPASS", "API RESTAURATION", "CONVIVIO", "RESTORIA"
+]
+
+GROUPES_EHPAD = [
+    "KORIAN", "ORPEA", "EMEIS", "DOMUSVI", "COLISEE", "COLISÉE",
+    "JARDINS D'ARCADIE", "JARDIN D'ARCADIE", "JARDINS ARCADIE", "CLARIANT", "CLARISE", "CLARIUS", "CLARISE"
+]
+
+INDICES_HOPITAL = [
+    "CENTRE HOSPITALIER", "HOPITAL", "HÔPITAL", "CHU ", "CHI ", "EPSM", "CLINIQUE"
 ]
 
 ORDRE_EFFECTIFS = {
@@ -92,9 +100,6 @@ CP_BORD_DE_MER = {
 }
 
 GROUPES_NATIONAUX = [
-    "ACCOR", "IBIS", "NOVOTEL", "MERCURE", "CAMPANILE", "B&B HOTEL", "PREMIERE CLASSE", "PREMIÈRE CLASSE",
-    "KYRIAD", "HOTEL F1", "HOTELF1", "BEST WESTERN", "BRIT HOTEL", "THE ORIGINALS",
-    "GOLDEN TULIP", "HOLIDAY INN", "PULLMAN", "SOFITEL",
     "STARBUCKS", "COLUMBUS CAFE", "COSTA COFFEE",
     "PAUL ", "BRIOCHE DOREE", "BRIOCHE DORÉE", "LA MIE CALINE", "LA MIE CÂLINE",
     "MARIE BLACHERE", "MARIE BLACHÈRE", "ANGE ", "FEUILLETTE", "BOULANGERIE LOUISE",
@@ -123,7 +128,7 @@ INDICES_EXCLUSION_PARTICULIERS_HOTELS = [
     "SEJOURS & AFFAIRES", "SÉJOURS & AFFAIRES", "ZENITUDE", "DOMITYS", "LES SENIORIALES",
     "CAMPING", "CARAVANING", "PARC RESIDENTIEL", "PARC RÉSIDENTIEL",
     "CHALET", "MOBIL-HOME", "YOURTE", "ROULOTTE", "CABANE", "TINY HOUSE", "INSOLITE",
-    "STUDIO", "VILLA ", "PAVILLON", "MAISON DE VACANCES", "CONCIERGERIE", "SCI "
+    "STUDIO", "VILLA ", "PAVILLON", "MAISON DE VACANCES", "CONCIERGERIE", "SCI ", "SERGIC", "TWENTY CAMPUS", "STUDEA", "NEXITY"
 ]
 
 INDICES_HOTEL_PRO = [
@@ -144,7 +149,7 @@ ETOILES_PAR_ENSEIGNE = [
 
 MOTS_EXCLUSION_FASTFOOD_NUIT_BIERE = [
     # Restauration rapide
-    "FAST FOOD", "FAST-FOOD", "KEBAB", "TACOS", "O'TACOS", "FRITERIE", "STREET FOOD",
+    "FAST FOOD", "FAST-FOOD", "KEBAB", "TACOS", "O'TACOS", "NAAN", "CHEESE NAAN", "FRITERIE", "STREET FOOD",
     "MCDONALD", "BURGER KING", "KFC", "SUBWAY", "QUICK ", "DOMINO'S", "DOMINOS", "FIVE GUYS", "POPEYES",
     # Bars de nuit / Discothèques / Chichas / Cocktails tardifs
     "BAR DE NUIT", "NIGHT CLUB", "NIGHTCLUB", "DISCOTHEQUE", "DISCOTHÈQUE",
@@ -163,7 +168,27 @@ MOTS_BRASSERIE = [
     "CAFÉ RESTAURANT", "COFFEE", "SALON DE THE", "SALON DE THÉ", "TAVERNE", "GLACIER"
 ]
 
-INDICES_TABAC_PMU = ["TABAC", "PMU", "FDJ", "PRESSE", "LOTO", "CIVETTE", "LE NARVAL", "LE BRAZZA", "LE BALTO"]
+INDICES_TABAC_PMU = [
+    "TABAC", "PMU", "FDJ", "PRESSE", "LOTO", "CIVETTE",
+    "LE NARVAL", "LE BRAZZA", "LE BALTO", "CAFE DE LA GARE", "CAFÉ DE LA GARE",
+    "CAFE DU COMMERCE", "CAFÉ DU COMMERCE", "CAFE DE LA PLACE", "CAFÉ DE LA PLACE"
+]
+
+INDICES_GRAND_AXE = [
+    "ROUTE NATIONALE", "RN ", "RN13", "RN14", "RN158", "RN12", "RN174", "RN175",
+    "N13", "N14", "N158", "N12", "N174", "N175", "A13", "A84", "A28", "A29"
+]
+
+INDICES_EXCLUSION_SPORT = [
+    "CROSSFIT", "EQUITATION", "ÉQUITATION", "CENTRE EQUESTRE", "CENTRE ÉQUESTRE",
+    "PONEY CLUB", "FITNESS", "MUSCULATION", "BASIC-FIT", "KEEPCOOL", "L'ORANGE BLEUE"
+]
+
+INDICES_EXCLUSION_FAUX_CASINO = [
+    "SUPERMARCHE", "SUPERMARCHÉ", "GEANT", "GÉANT", "MONOPRIX", "FRANPRIX", "SPAR",
+    "VIVAL", "SHOP", "DISTRIBUTION", "ALIMENTATION", "EPICERIE", "ÉPICERIE",
+    "FDJ", "FRANCAISE DES JEUX", "FRANÇAISE DES JEUX", "PMU", "PARI", "LOTO", "TABAC"
+]
 
 INDICES_CENTRE_COMMERCIAL = [
     "CENTRE COMMERCIAL", "GALERIE", "C.C", "CC ", "ZAC ", "ZONE COMMERCIALE",
@@ -199,11 +224,14 @@ INDICES_BOULANG_SNACK_PARKING = [
 INDICES_ROUTIER = ["ROUTIER", "RELAIS ROUTIER", "LES ROUTIERS", "CENTRE ROUTIER", "AUBERGE ROUTIERE"]
 
 
-def nettoyer_nom(texte):
+def nettoyer_nom(texte, retirer_forme_juridique=False):
     if not texte:
         return ""
     t = re.sub(r"\s+", " ", str(texte)).strip()
-    t = re.sub(r"\((SARL|SAS|SASU|EURL|SA|SNC|EI)\)", "", t, flags=re.IGNORECASE).strip()
+    t = re.sub(r"\((SARL|SAS|SASU|EURL|SA|SNC|EI|SELARL|SCP)\)", "", t, flags=re.IGNORECASE).strip()
+    if retirer_forme_juridique:
+        t = re.sub(r"^(SARL|SASU|SAS|EURL|SNC|SA|EI|STE|STÉ|SOCIETE|SOCIÉTÉ|ETS|ETABLISSEMENTS|ÉTABLISSEMENTS)\s+", "", t, flags=re.IGNORECASE).strip()
+        t = re.sub(r"\s+(SARL|SASU|SAS|EURL|SNC|SA|EI)$", "", t, flags=re.IGNORECASE).strip()
     return t.title()
 
 
@@ -212,21 +240,31 @@ def extraire_nom_commercial_et_juridique(etab, ent, info_osm=None):
     enseigne_principale = next((e for e in enseignes if e and str(e).strip()), "")
     nom_comm = etab.get("nom_commercial") or ""
     nom_osm = (info_osm or {}).get("nom_affiche") or ""
+    brand_osm = (info_osm or {}).get("brand") or ""
     nom_juridique = ent.get("nom_raison_sociale") or ent.get("nom_complet") or ""
 
-    candidat = nom_osm or enseigne_principale or nom_comm or nom_juridique or "Établissement"
-    nom_affiche = nettoyer_nom(candidat)
+    candidat = nom_osm or enseigne_principale or nom_comm or brand_osm or nom_juridique or "Établissement"
+    est_fallback_juridique = (candidat == nom_juridique)
+    nom_affiche = nettoyer_nom(candidat, retirer_forme_juridique=est_fallback_juridique)
     nom_jur_propre = nettoyer_nom(nom_juridique)
     if nom_jur_propre.upper() == nom_affiche.upper():
         nom_jur_propre = ""
     return nom_affiche, nom_jur_propre
 
 
-def est_structure_marche_public(nom, nature_juridique=""):
+def est_structure_marche_public(nom, nature_juridique="", categorie=""):
+    nom_up = (nom or "").upper()
+    est_sante = (
+        categorie == "EHPAD / Hôpital / Clinique"
+        or any(k in nom_up for k in INDICES_HOPITAL)
+        or any(k in nom_up for k in ["EHPAD", "MAISON DE RETRAITE", "RESIDENCE SENIOR", "RÉSIDENCE SENIOR"])
+    )
+    if est_sante:
+        # On autorise les hôpitaux publics (CH, CHU, CHI) et EHPAD de groupes
+        return any(mot in nom_up for mot in ["SODEXO", "ELIOR", "COMPASS", "API RESTAURATION", "CONVIVIO", "RESTORIA"])
     nj = str(nature_juridique or "")
     if nj.startswith("7") or nj.startswith("4"):
         return True
-    nom_up = (nom or "").upper()
     return any(mot in nom_up for mot in MOTS_EXCLUSION_PUBLIC)
 
 
@@ -373,14 +411,14 @@ def recuperer_donnees_osm_normandie():
     query = f"""
     [out:json][timeout:60];
     (
-      node["amenity"~"restaurant|cafe|bar|ice_cream|fire_station"]({bbox});
-      way["amenity"~"restaurant|cafe|bar|ice_cream|fire_station"]({bbox});
+      node["amenity"~"restaurant|cafe|bar|pub|fast_food|ice_cream|fire_station|casino|hospital|clinic|nursing_home|social_facility"]({bbox});
+      way["amenity"~"restaurant|cafe|bar|pub|fast_food|ice_cream|fire_station|casino|hospital|clinic|nursing_home|social_facility"]({bbox});
       node["tourism"~"hotel|hostel|theme_park|zoo|aquarium"]({bbox});
       way["tourism"~"hotel|hostel|theme_park|zoo|aquarium"]({bbox});
       node["leisure"~"bowling_alley|amusement_arcade|trampoline_park|water_park"]({bbox});
       way["leisure"~"bowling_alley|amusement_arcade|trampoline_park|water_park"]({bbox});
-      node["shop"~"bakery|pastry"]({bbox});
-      way["shop"~"bakery|pastry"]({bbox});
+      node["shop"~"bakery|pastry|tobacco|newsagent"]({bbox});
+      way["shop"~"bakery|pastry|tobacco|newsagent"]({bbox});
     );
     out center tags;
     """
@@ -412,7 +450,7 @@ def recuperer_donnees_osm_normandie():
                     rue_c = f"{tags.get('addr:housenumber', '')} {tags.get('addr:street', '')}".strip()
                     adresse_c = f"{rue_c} {cp_c} {ville_c}".strip()
                     dept_c = cp_c[:2] if len(cp_c) >= 2 and cp_c[:2] in DEPARTEMENTS else deviner_dept_par_coords(lat, lon)
-                    pts_zone = 20 if (cp_c in CP_BORD_DE_MER or cp_c in CP_GRANDES_VILLES) else (10 if cp_c in CP_VILLES_MOYENNES else 0)
+                    pts_zone = 10 if (cp_c in CP_BORD_DE_MER or cp_c in CP_GRANDES_VILLES) else (5 if cp_c in CP_VILLES_MOYENNES else 0)
                     casernes.append({
                         "siret": f"CASERNE-OSM-{el.get('id')}",
                         "nom": nom_caserne,
@@ -431,7 +469,7 @@ def recuperer_donnees_osm_normandie():
                         "nb_chambres": 0,
                         "chambres_estime": False,
                         "etoiles": 0,
-                        "score": min(100, 22 + 14 + pts_zone + 15),
+                        "score": min(100, 18 + 7 + 15 + pts_zone),
                         "score_fs": 0,
                         "kg_estimes": 100,
                         "fresh_shake": False,
@@ -474,9 +512,9 @@ def recuperer_donnees_osm_normandie():
                         "nb_chambres": 0,
                         "chambres_estime": False,
                         "etoiles": 0,
-                        "score": 52,
+                        "score": 25,
                         "score_fs": min(100, 40 + pts_zone_fs + 15 + 15),
-                        "kg_estimes": 80,
+                        "kg_estimes": 50,
                         "fresh_shake": True,
                         "fresh_shake_raison": f"Site de loisirs ({type_l})",
                         "procedure": "", "procedure_date": "", "procedure_detail": "",
@@ -495,8 +533,11 @@ def recuperer_donnees_osm_normandie():
                     grille_chr[cell].append({
                         "nom": nom_osm.upper(),
                         "nom_affiche": nom_osm,
+                        "brand": tags.get("brand") or "",
                         "amenity": tags.get("amenity") or "",
                         "tourism": tags.get("tourism") or "",
+                        "shop": tags.get("shop") or "",
+                        "housenumber": (tags.get("addr:housenumber") or "").strip(),
                         "stars": tags.get("stars") or "",
                         "lat": lat,
                         "lon": lon,
@@ -516,7 +557,28 @@ def recuperer_donnees_osm_normandie():
     return grille_chr, casernes, loisirs_osm
 
 
-def croiser_osm_rapide(lat1, lon1, nom_candidat, grille_osm):
+def osm_compatible_categorie(pt, categorie):
+    if not categorie:
+        return False
+    am = pt.get("amenity") or ""
+    tr = pt.get("tourism") or ""
+    sh = pt.get("shop") or ""
+    if categorie == "Hôtels":
+        return tr in ("hotel", "hostel")
+    if categorie == "Boulangerie":
+        return sh in ("bakery", "pastry")
+    if categorie == "Bar / Café":
+        return am in ("cafe", "bar", "pub") or sh in ("tobacco", "newsagent")
+    if categorie in ("Restaurant", "Brasserie ou Café-Restaurant"):
+        return am in ("restaurant", "cafe", "bar", "fast_food", "ice_cream")
+    if categorie == "EHPAD / Hôpital / Clinique":
+        return am in ("hospital", "clinic", "nursing_home", "social_facility")
+    if categorie == "Casino":
+        return am == "casino"
+    return False
+
+
+def croiser_osm_rapide(lat1, lon1, nom_candidat, grille_osm, categorie=""):
     if not grille_osm:
         return None
     cy, cx = round(lat1, 2), round(lon1, 2)
@@ -528,16 +590,32 @@ def croiser_osm_rapide(lat1, lon1, nom_candidat, grille_osm):
         return None
 
     nom_p = (nom_candidat or "").upper()
-    mots_p = {m for m in nom_p.replace("-", " ").split() if len(m) >= 4 and m not in ["SARL", "SASU", "HOTEL", "CAFE", "RESTAURANT", "BOULANGERIE"]}
+    mots_p = {m for m in nom_p.replace("-", " ").split() if len(m) >= 4 and m not in ["SARL", "SASU", "EURL", "HOTEL", "CAFE", "RESTAURANT", "BOULANGERIE"]}
     meilleur = None
-    dist_min = 0.0015
+    meilleur_score_match = 999.0
+
     for pt in candidats:
         dist = math.hypot(pt["lat"] - lat1, pt["lon"] - lon1)
-        if dist > dist_min:
+        if dist > 0.0015:
             continue
         correspondance_nom = any(m in pt["nom"] for m in mots_p) if mots_p else False
-        if correspondance_nom or dist < 0.0004:
-            dist_min = dist
+        cat_ok = osm_compatible_categorie(pt, categorie)
+
+        # Match accepté si :
+        # 1) Nom concordant (< 120m)
+        # 2) Même catégorie métier + nom OSM renseigné (< 80m) — retrouve le vrai nom d'enseigne même sous une SARL !
+        # 3) Très proche (< 35m)
+        if correspondance_nom:
+            score_m = dist * 0.5
+        elif cat_ok and pt.get("nom_affiche") and dist < 0.0009:
+            score_m = dist * 0.85
+        elif dist < 0.0004:
+            score_m = dist
+        else:
+            continue
+
+        if score_m < meilleur_score_match:
+            meilleur_score_match = score_m
             meilleur = pt
     return meilleur
 
@@ -579,16 +657,20 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
     rang_eff = ORDRE_EFFECTIFS.get(tranche_eff, 0)
 
     cat_finale = categorie
-    if any(k in texte_complet for k in INDICES_LOISIRS_FRESH_SHAKE):
+    if categorie == "Casino":
+        cat_finale = "Casino"
+    elif any(k in texte_complet for k in INDICES_LOISIRS_FRESH_SHAKE):
         cat_finale = "Parcs, Zoos & Loisirs"
     elif categorie in ["Restaurant", "Bar / Café"] and any(k in nom_up for k in MOTS_BRASSERIE):
         cat_finale = "Brasserie ou Café-Restaurant"
-    elif any(k in nom_up for k in ["EHPAD", "CLINIQUE", "MAISON DE RETRAITE", "RESIDENCE SENIOR", "RÉSIDENCE SENIOR"]):
-        cat_finale = "EHPAD privé ou Clinique"
+    elif any(k in nom_up for k in ["EHPAD", "CLINIQUE", "MAISON DE RETRAITE", "RESIDENCE SENIOR", "RÉSIDENCE SENIOR", "HOPITAL", "HÔPITAL", "CENTRE HOSPITALIER"]):
+        cat_finale = "EHPAD / Hôpital / Clinique"
 
     est_residence = (cat_finale == "Hôtels") and any(k in f"{nom_up} {jur_up}" for k in INDICES_RESIDENCE_APPART)
     est_tabac_pmu = any(k in nom_up for k in INDICES_TABAC_PMU)
-    est_groupe = any(g in f"{nom_up} {jur_up}" for g in GROUPES_NATIONAUX)
+    est_groupe_chr = (cat_finale != "Hôtels") and any(g in f"{nom_up} {jur_up}" for g in GROUPES_NATIONAUX)
+    est_groupe_ehpad = (cat_finale == "EHPAD / Hôpital / Clinique") and any(g in f"{nom_up} {jur_up}" for g in GROUPES_EHPAD)
+    est_hopital = (cat_finale == "EHPAD / Hôpital / Clinique") and any(k in f"{nom_up} {jur_up}" for k in INDICES_HOPITAL)
 
     nb_chambres, chambres_estime = 0, False
     if cat_finale == "Hôtels":
@@ -596,14 +678,18 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
         if raw_rooms.isdigit() and int(raw_rooms) > 0:
             nb_chambres, chambres_estime = int(raw_rooms), False
         else:
-            nb_chambres = {0: 15, 1: 12, 2: 20, 3: 30, 4: 45, 5: 65, 6: 100}.get(rang_eff, 120 if rang_eff >= 7 else 18)
+            nb_chambres = {0: 15, 1: 12, 2: 20, 3: 32, 4: 48, 5: 70, 6: 100}.get(rang_eff, 120 if rang_eff >= 7 else 18)
             chambres_estime = True
 
     osm_terrasse = bool(info_osm and info_osm.get("terrasse"))
     osm_horaires = (info_osm or {}).get("horaires", "")
 
+    en_littoral_ou_gv = (cp in CP_BORD_DE_MER) or (cp in CP_GRANDES_VILLES)
+    en_ville_moy = cp in CP_VILLES_MOYENNES
+    sur_grand_axe = any(k in texte_complet for k in INDICES_GRAND_AXE)
+
     flag_terrasse_cc = osm_terrasse or any(k in texte_complet for k in (INDICES_TERRASSE + INDICES_CENTRE_COMMERCIAL))
-    flag_hotel_resto = (cat_finale == "Hôtels") and (not est_residence) and any(k in nom_up for k in INDICES_HOTEL_RESTO)
+    flag_hotel_resto = (cat_finale == "Hôtels") and (not est_residence) and any(k in nom_up for k in (INDICES_HOTEL_RESTO + ["JARDINS DE", "PRESTIGE", "MANOIR", "CHATEAU", "CHÂTEAU", "SEMINAIRE", "SÉMINAIRE"]))
     flag_boulang_snack_parking = (cat_finale == "Boulangerie") and (any(k in texte_complet for k in INDICES_BOULANG_SNACK_PARKING) or rang_eff >= 3)
     flag_ouvert_7j = ("Mo-Su" in osm_horaires) or ("24/7" in osm_horaires) or any(k in nom_up for k in ["ROUTIER", "RELAIS", "7/7", "7J/7"])
 
@@ -613,96 +699,129 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
     lbl_gault = "GAULT" in tags_osm and "MILLAU" in tags_osm
     lbl_routard = "ROUTARD" in tags_osm
 
-    # --- 1. ESTIMATION VOLUMES RÉELS (KG/AN) ---
+    # --- 1. ESTIMATION VOLUMES RÉELS (KG/AN) CALIBRÉE SUR LES 7 TABLEAUX TERRAIN ---
     if cat_finale == "Hôtels":
         kg = int(round(nb_chambres * 2.8))
         if flag_hotel_resto:
-            kg += 35
+            kg += 110 if nb_chambres >= 40 else 65
         if est_residence:
             kg = max(20, kg // 3)
-    elif cat_finale == "Boulangerie":
-        kg = {0: 45, 1: 50, 2: 80, 3: 105, 4: 135}.get(rang_eff, 175)
-        if flag_boulang_snack_parking:
-            kg += 25
-    elif cat_finale == "Restaurant":
-        kg = {0: 60, 1: 65, 2: 90, 3: 100, 4: 125, 5: 160}.get(rang_eff, 200)
     elif cat_finale == "Brasserie ou Café-Restaurant":
-        kg = {0: 100, 1: 110, 2: 145, 3: 165, 4: 200, 5: 240}.get(rang_eff, 280)
+        if "BISTROT" in nom_up and rang_eff <= 1 and not (en_littoral_ou_gv or en_ville_moy or sur_grand_axe):
+            kg = 55
+        else:
+            kg = {0: 150, 1: 170, 2: 220, 3: 290, 4: 390, 5: 520}.get(rang_eff, 650)
+            if en_littoral_ou_gv:
+                kg += 70
+            elif en_ville_moy:
+                kg += 30
     elif cat_finale == "Bar / Café":
-        kg = {0: 85, 1: 95, 2: 120, 3: 145, 4: 180}.get(rang_eff, 210)
+        # Les bars/cafés/tabacs de place, gare ou centre-bourg font 250-420 kg même à 0-2 salariés
+        est_cafe_bourg_place = any(k in texte_complet for k in ["PLACE", "GARE", "CAFÉ DE", "CAFE DE", "GRAND RUE", "GRANDE RUE", "ROUTE DE"])
         if est_tabac_pmu:
-            kg = max(kg + 45, 150)
-    elif cat_finale == "EHPAD privé ou Clinique":
-        kg = {0: 90, 1: 90, 2: 95, 3: 100, 4: 115, 5: 140}.get(rang_eff, 175)
+            kg = {0: 280, 1: 310, 2: 350, 3: 390, 4: 430}.get(rang_eff, 460)
+            if en_littoral_ou_gv or en_ville_moy:
+                kg += 40
+        elif en_littoral_ou_gv or en_ville_moy or est_cafe_bourg_place or sur_grand_axe:
+            kg = {0: 150, 1: 180, 2: 230, 3: 270, 4: 310}.get(rang_eff, 350)
+        else:
+            # Petit bistrot de village isolé (ex: 35-60 kg)
+            kg = {0: 45, 1: 55, 2: 85, 3: 110}.get(rang_eff, 140)
+    elif cat_finale == "EHPAD / Hôpital / Clinique":
+        if est_hopital:
+            kg = {3: 150, 4: 190, 5: 240, 6: 290, 7: 360}.get(rang_eff, 440 if rang_eff >= 8 else 160)
+        else:
+            kg = {0: 130, 1: 140, 2: 160, 3: 200, 4: 280, 5: 400, 6: 510}.get(rang_eff, 540 if rang_eff >= 7 else 200)
+            if est_groupe_ehpad and rang_eff <= 4:
+                kg = max(kg, 260)
+    elif cat_finale == "Casino":
+        kg = 240 if rang_eff >= 5 else 190
+    elif cat_finale == "Boulangerie":
+        if rang_eff <= 1 and not flag_boulang_snack_parking:
+            kg = 50
+        else:
+            kg = {0: 45, 1: 50, 2: 85, 3: 135, 4: 190, 5: 240}.get(rang_eff, 280)
+            if flag_boulang_snack_parking:
+                kg += 55
+    elif cat_finale == "Restaurant":
+        kg = {0: 55, 1: 65, 2: 95, 3: 110, 4: 150, 5: 200}.get(rang_eff, 250)
+        if lbl_routier or sur_grand_axe:
+            kg = max(kg + 90, 200)
     elif cat_finale == "Caserne de pompiers":
         kg = 100
     else:
-        kg = 80
+        # Parcs, Zoos & Loisirs : cible Fresh & Shake (faible volume café pur)
+        kg = 50
 
-    if flag_terrasse_cc and not est_residence:
-        kg += 20
-    if flag_ouvert_7j or lbl_routier:
+    if flag_terrasse_cc and not est_residence and cat_finale not in ("Parcs, Zoos & Loisirs", "EHPAD / Hôpital / Clinique"):
         kg += 25
+    if flag_ouvert_7j and cat_finale not in ("Parcs, Zoos & Loisirs", "EHPAD / Hôpital / Clinique"):
+        kg += 20
     kg_estimes = max(20, kg)
 
-    # --- 2. SCORE CAFÉ (/100) ---
-    if kg_estimes >= 200:
-        pts_vol = 40
-    elif kg_estimes >= 150:
-        pts_vol = 34
-    elif kg_estimes >= 110:
-        pts_vol = 28
-    elif kg_estimes >= 80:
-        pts_vol = 22
-    elif kg_estimes >= 50:
-        pts_vol = 14
+    # --- 2. SCORE CAFÉ (/100) — DOUBLE VOIE (GROS VOLUMES OU HÔTEL > 30 CH.) ---
+    # Pilier 1 : Cœur de potentiel (60 pts max)
+    if kg_estimes >= 500:
+        pts_vol = 65
+    elif kg_estimes >= 300:
+        pts_vol = 48
+    elif kg_estimes >= 180:
+        pts_vol = 32
+    elif kg_estimes >= 100:
+        pts_vol = 18
     else:
-        pts_vol = 6
+        pts_vol = 0
 
-    base_type = {
-        "Brasserie ou Café-Restaurant": 18,
-        "EHPAD privé ou Clinique": 15,
-        "Caserne de pompiers": 14,
-        "Bar / Café": 18 if est_tabac_pmu else 12,
-        "Restaurant": 12,
-        "Hôtels": 12,
-        "Boulangerie": 11,
-        "Parcs, Zoos & Loisirs": 8,
-    }.get(cat_finale, 10)
-    pts_type = base_type
+    pts_hotel = 0
+    if cat_finale == "Hôtels" and not est_residence:
+        if nb_chambres >= 80:
+            pts_hotel = 60
+        elif nb_chambres >= 50:
+            pts_hotel = 48
+        elif nb_chambres > 30:
+            pts_hotel = 38
+
+    pts_coeur = max(pts_vol, pts_hotel)
+
+    # Pilier 2 : Amplificateurs de débit & Labels (15 pts max)
+    pts_amp = 0
     if flag_hotel_resto:
-        pts_type += 6
-    if flag_terrasse_cc:
-        pts_type += 4
-    if flag_boulang_snack_parking:
-        pts_type += 4
-    if flag_ouvert_7j:
-        pts_type += 4
-    pts_type = min(25, pts_type)
+        pts_amp += 8
+    est_profil_fort_debit = (
+        cat_finale == "Brasserie ou Café-Restaurant"
+        or est_tabac_pmu
+        or lbl_routier
+        or sur_grand_axe
+        or flag_boulang_snack_parking
+    )
+    if est_profil_fort_debit:
+        pts_amp += 7
+    if lbl_maitre or lbl_michelin or lbl_gault or lbl_routard:
+        pts_amp += 6
+    if flag_terrasse_cc and cat_finale != "Parcs, Zoos & Loisirs":
+        pts_amp += 5
+    pts_amp = min(15, pts_amp)
 
-    en_littoral_ou_gv = (cp in CP_BORD_DE_MER) or (cp in CP_GRANDES_VILLES)
-    en_ville_moy = cp in CP_VILLES_MOYENNES
-    pts_zone = 20 if en_littoral_ou_gv else (10 if en_ville_moy else 0)
+    # Pilier 3 : Structure (15 pts max)
+    # Tous les hôtels (indépendants + franchises) et indépendants CHR reçoivent +15 pts
+    if cat_finale == "Hôtels":
+        pts_struct = -30 if est_residence else 15
+    elif est_groupe_chr:
+        pts_struct = -20
+    elif est_groupe_ehpad or est_hopital or cat_finale == "Casino":
+        pts_struct = 5
+    else:
+        pts_struct = 15
 
-    pts_indep = 3 if est_groupe else 15
+    # Pilier 4 : Zone géographique (10 pts max — volontairement plafonné pour ne pas écraser un gros volume rural)
+    if en_littoral_ou_gv:
+        pts_zone = 10
+    elif en_ville_moy or sur_grand_axe:
+        pts_zone = 5
+    else:
+        pts_zone = 0
 
-    bonus_labels = 0
-    if lbl_maitre:
-        bonus_labels += 12
-    if lbl_routier:
-        bonus_labels += 12
-    if lbl_michelin:
-        bonus_labels += 10
-    if lbl_gault:
-        bonus_labels += 8
-    if lbl_routard:
-        bonus_labels += 8
-    bonus_labels = min(15, bonus_labels)
-
-    score_cafe = pts_vol + pts_type + pts_zone + pts_indep + bonus_labels
-    if est_residence:
-        score_cafe -= 25
-    score_cafe = max(0, min(100, score_cafe))
+    score_cafe = max(0, min(100, pts_coeur + pts_amp + pts_struct + pts_zone))
 
     # --- 3. SCORE FRESH & SHAKE (/100) ---
     est_fs, raison_fs, pts_lieu_fs = evaluer_eligibilite_fresh_shake(
@@ -711,7 +830,8 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
     if est_fs:
         pts_zone_fs = 30 if en_littoral_ou_gv else (15 if en_ville_moy else 0)
         pts_amp_fs = 15 if (flag_ouvert_7j or not osm_horaires) else 8
-        score_fs = min(100, pts_lieu_fs + pts_zone_fs + pts_amp_fs + pts_indep)
+        pts_indep_fs = 3 if est_groupe_chr else 15
+        score_fs = min(100, pts_lieu_fs + pts_zone_fs + pts_amp_fs + pts_indep_fs)
     else:
         score_fs = 0
 
@@ -733,7 +853,7 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
         "contrat_libre": False,
         "contrat_bloque": False,
         "fresh_shake": est_fs,
-        "est_chaine": est_groupe,
+        "est_chaine": est_groupe_chr,
         "maitre_restaurateur": lbl_maitre,
         "routier": lbl_routier,
         "michelin": lbl_michelin,
@@ -745,7 +865,6 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
         score_cafe, score_fs, cat_finale, kg_estimes, nb_chambres, chambres_estime,
         est_fs, raison_fs, proc_type, proc_date, proc_detail, flags
     )
-
 
 def interroger_api_insee(params_extra, page=1):
     params = {"etat_administratif": "A", "per_page": 25, "page": page, **params_extra}
@@ -785,7 +904,7 @@ def collecter_prospects():
             lat, lon = etab.get("latitude"), etab.get("longitude")
             if not siret or not lat or not lon or siret in prospects_par_siret:
                 continue
-            pts_z = 20 if (cp in CP_BORD_DE_MER or cp in CP_GRANDES_VILLES) else (10 if cp in CP_VILLES_MOYENNES else 0)
+            pts_z = 10 if (cp in CP_BORD_DE_MER or cp in CP_GRANDES_VILLES) else (5 if cp in CP_VILLES_MOYENNES else 0)
             prospects_par_siret[siret] = {
                 "siret": siret,
                 "nom": nettoyer_nom(ent.get("nom_complet") or "Amicale des Sapeurs-Pompiers"),
@@ -800,7 +919,7 @@ def collecter_prospects():
                 "effectif": "Amicale / Foyer",
                 "dirigeant": "Bureau de l'Amicale",
                 "tel": "", "site": "", "nb_chambres": 0, "chambres_estime": False, "etoiles": 0,
-                "score": min(100, 22 + 14 + pts_z + 15), "score_fs": 0, "kg_estimes": 100,
+                "score": min(100, 18 + 7 + 15 + pts_z), "score_fs": 0, "kg_estimes": 100,
                 "fresh_shake": False, "fresh_shake_raison": "",
                 "procedure": "", "procedure_date": "", "procedure_detail": "",
                 "flags": {
@@ -829,7 +948,7 @@ def collecter_prospects():
                 for ent in resultats:
                     nj = ent.get("nature_juridique") or ""
                     nom_ent = ent.get("nom_complet") or ent.get("nom_raison_sociale") or ""
-                    if est_structure_marche_public(nom_ent, nj):
+                    if est_structure_marche_public(nom_ent, nj, cible["categorie"]):
                         continue
 
                     etabs = ent.get("matching_etablissements") or [ent.get("siege", {})]
@@ -860,12 +979,22 @@ def collecter_prospects():
                         lat, lon = float(lat), float(lon)
 
                         nom_prelim = (etab.get("liste_enseignes") or [None])[0] or etab.get("nom_commercial") or nom_ent
-                        info_osm = croiser_osm_rapide(lat, lon, nom_prelim, grille_osm)
+                        info_osm = croiser_osm_rapide(lat, lon, nom_prelim, grille_osm, cible["categorie"])
                         nom_affiche, nom_jur = extraire_nom_commercial_et_juridique(etab, ent, info_osm)
-                        if est_structure_marche_public(nom_affiche, nj):
+                        if est_structure_marche_public(nom_affiche, nj, cible["categorie"]):
                             continue
                         if est_exclu_fastfood_nuit_biere(nom_affiche, nom_jur, cible["categorie"], info_osm):
                             continue
+
+                        if cible["categorie"] == "Casino":
+                            txt_c = f"{nom_affiche} {nom_jur}".upper()
+                            if "CASINO" not in txt_c or any(m in txt_c for m in INDICES_EXCLUSION_FAUX_CASINO):
+                                continue
+
+                        if cible["categorie"] == "Parcs, Zoos & Loisirs":
+                            txt_s = f"{nom_affiche} {nom_jur}".upper()
+                            if any(m in txt_s for m in INDICES_EXCLUSION_SPORT):
+                                continue
 
                         etoiles_hotel = 0
                         if cible["categorie"] == "Hôtels":
