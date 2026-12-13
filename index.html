@@ -936,6 +936,16 @@
     };
   }
 
+  function normaliserRecherche(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[-'’]/g, " ")
+      .replace(/\s+/g, " ")
+      .toLowerCase()
+      .trim();
+  }
+
   function getNomAffiche(p, t) {
     return (t?.nomOverride || "").trim() || p.nom || "Établissement";
   }
@@ -1026,7 +1036,7 @@
   }
 
   function appliquerFiltres() {
-    const q = document.getElementById("fSearch").value.toLowerCase().trim();
+    const qMots = normaliserRecherche(document.getElementById("fSearch").value).split(" ").filter(Boolean);
     const users = getChecked("fUser"), depts = getChecked("fDept"), cats = getChecked("fCat");
     const kgR = getChecked("fKg"), chR = getChecked("fCh"), statuts = getChecked("fStatut");
     const cp = document.getElementById("fCP").value.trim();
@@ -1063,9 +1073,9 @@
       if (chR.length && (!ch || !chR.some(r => r==="1-29"?ch<30 : r==="30-59"?(ch>=30&&ch<60) : r==="60-99"?(ch>=60&&ch<100) : ch>=100))) return false;
       if (reqTer && !t.flags.terrasse_cc) return false;
       if (reqHR && !t.flags.hotel_resto) return false;
-      if (q) {
-        const blob = `${p.siret} ${t.nomOverride||''} ${p.nom} ${p.nom_juridique||''} ${p.ville} ${p.cp} ${p.adresse} ${t.procedureActive} ${t.concurrent} ${t.commentaires.map(c=>c.texte).join(' ')}`.toLowerCase();
-        if (!blob.includes(q)) return false;
+      if (qMots.length) {
+        const blob = normaliserRecherche(`${p.siret} ${t.nomOverride||''} ${p.nom} ${p.nom_juridique||''} ${p.ville} ${p.cp} ${p.adresse} ${t.procedureActive} ${t.concurrent} ${t.commentaires.map(c=>c.texte).join(' ')}`);
+        if (!qMots.every(m => blob.includes(m))) return false;
       }
       return true;
     });

@@ -25,7 +25,7 @@ FICHIER_JSON_SORTIE = "prospects.json"
 CIBLES_NAF = [
     {"naf": "55.10Z", "categorie": "Hôtels", "effectif_min": "01"},
     {"naf": "56.30Z", "categorie": "Bar / Café", "effectif_min": "00"},
-    {"naf": "56.10A", "categorie": "Restaurant", "effectif_min": "01"},
+    {"naf": "56.10A", "categorie": "Restaurant", "effectif_min": "00"},
     {"naf": "10.71C", "categorie": "Boulangerie", "effectif_min": "01"},
     {"naf": "10.71D", "categorie": "Boulangerie", "effectif_min": "01"},
     {"naf": "87.10A", "categorie": "EHPAD / Hôpital / Clinique", "effectif_min": "03"},
@@ -275,7 +275,11 @@ def est_exclu_fastfood_nuit_biere(nom, nom_jur, categorie, info_osm=None):
     if any(mot in texte for mot in MOTS_EXCLUSION_FASTFOOD_NUIT_BIERE):
         return True
     if info_osm:
-        if info_osm.get("amenity") in ("fast_food", "pub", "nightclub"):
+        # Un établissement nommé Brasserie ou Restaurant ne doit pas être exclu si un contributeur OSM l'a tagué en pub
+        est_brasserie_ou_resto = (categorie == "Restaurant") or any(k in texte for k in ["BRASSERIE", "RESTAURANT", "BISTROT"])
+        if info_osm.get("amenity") in ("fast_food", "nightclub"):
+            return True
+        if info_osm.get("amenity") == "pub" and not est_brasserie_ou_resto:
             return True
         # Exclure les bars qui n'ouvrent que le soir (à partir de 17h) d'après OpenStreetMap
         if categorie == "Bar / Café":
@@ -699,64 +703,61 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
     lbl_gault = "GAULT" in tags_osm and "MILLAU" in tags_osm
     lbl_routard = "ROUTARD" in tags_osm
 
-    # --- 1. ESTIMATION VOLUMES RÉELS (KG/AN) CALIBRÉE SUR LES 7 TABLEAUX TERRAIN ---
+    # --- 1. ESTIMATION VOLUMES RÉELS (KG/AN) CALIBRÉE SANS SURESTIMATION ---
     if cat_finale == "Hôtels":
-        kg = int(round(nb_chambres * 2.8))
+        kg = int(round(nb_chambres * 2.5))
         if flag_hotel_resto:
-            kg += 110 if nb_chambres >= 40 else 65
+            kg += 60 if nb_chambres >= 40 else 35
         if est_residence:
             kg = max(20, kg // 3)
     elif cat_finale == "Brasserie ou Café-Restaurant":
         if "BISTROT" in nom_up and rang_eff <= 1 and not (en_littoral_ou_gv or en_ville_moy or sur_grand_axe):
-            kg = 55
+            kg = 45
         else:
-            kg = {0: 150, 1: 170, 2: 220, 3: 290, 4: 390, 5: 520}.get(rang_eff, 650)
+            kg = {0: 100, 1: 115, 2: 145, 3: 185, 4: 240, 5: 320}.get(rang_eff, 420)
             if en_littoral_ou_gv:
-                kg += 70
+                kg += 35
             elif en_ville_moy:
-                kg += 30
+                kg += 15
     elif cat_finale == "Bar / Café":
-        # Les bars/cafés/tabacs de place, gare ou centre-bourg font 250-420 kg même à 0-2 salariés
         est_cafe_bourg_place = any(k in texte_complet for k in ["PLACE", "GARE", "CAFÉ DE", "CAFE DE", "GRAND RUE", "GRANDE RUE", "ROUTE DE"])
         if est_tabac_pmu:
-            kg = {0: 280, 1: 310, 2: 350, 3: 390, 4: 430}.get(rang_eff, 460)
+            kg = {0: 170, 1: 195, 2: 230, 3: 265, 4: 300}.get(rang_eff, 330)
             if en_littoral_ou_gv or en_ville_moy:
-                kg += 40
+                kg += 25
         elif en_littoral_ou_gv or en_ville_moy or est_cafe_bourg_place or sur_grand_axe:
-            kg = {0: 150, 1: 180, 2: 230, 3: 270, 4: 310}.get(rang_eff, 350)
+            kg = {0: 95, 1: 115, 2: 145, 3: 175, 4: 210}.get(rang_eff, 240)
         else:
-            # Petit bistrot de village isolé (ex: 35-60 kg)
-            kg = {0: 45, 1: 55, 2: 85, 3: 110}.get(rang_eff, 140)
+            kg = {0: 40, 1: 50, 2: 75, 3: 95}.get(rang_eff, 115)
     elif cat_finale == "EHPAD / Hôpital / Clinique":
         if est_hopital:
-            kg = {3: 150, 4: 190, 5: 240, 6: 290, 7: 360}.get(rang_eff, 440 if rang_eff >= 8 else 160)
+            kg = {3: 110, 4: 140, 5: 175, 6: 215, 7: 260}.get(rang_eff, 310 if rang_eff >= 8 else 120)
         else:
-            kg = {0: 130, 1: 140, 2: 160, 3: 200, 4: 280, 5: 400, 6: 510}.get(rang_eff, 540 if rang_eff >= 7 else 200)
+            kg = {0: 95, 1: 105, 2: 120, 3: 145, 4: 190, 5: 260, 6: 340}.get(rang_eff, 420 if rang_eff >= 7 else 145)
             if est_groupe_ehpad and rang_eff <= 4:
-                kg = max(kg, 260)
+                kg = max(kg, 180)
     elif cat_finale == "Casino":
-        kg = 240 if rang_eff >= 5 else 190
+        kg = 200 if rang_eff >= 5 else 160
     elif cat_finale == "Boulangerie":
         if rang_eff <= 1 and not flag_boulang_snack_parking:
-            kg = 50
+            kg = 45
         else:
-            kg = {0: 45, 1: 50, 2: 85, 3: 135, 4: 190, 5: 240}.get(rang_eff, 280)
+            kg = {0: 40, 1: 50, 2: 75, 3: 105, 4: 145, 5: 185}.get(rang_eff, 215)
             if flag_boulang_snack_parking:
-                kg += 55
+                kg += 35
     elif cat_finale == "Restaurant":
-        kg = {0: 55, 1: 65, 2: 95, 3: 110, 4: 150, 5: 200}.get(rang_eff, 250)
+        kg = {0: 45, 1: 55, 2: 85, 3: 100, 4: 125, 5: 160}.get(rang_eff, 200)
         if lbl_routier or sur_grand_axe:
-            kg = max(kg + 90, 200)
+            kg = max(kg + 60, 165)
     elif cat_finale == "Caserne de pompiers":
         kg = 100
     else:
-        # Parcs, Zoos & Loisirs : cible Fresh & Shake (faible volume café pur)
-        kg = 50
+        kg = 45
 
     if flag_terrasse_cc and not est_residence and cat_finale not in ("Parcs, Zoos & Loisirs", "EHPAD / Hôpital / Clinique"):
-        kg += 25
+        kg += 15
     if flag_ouvert_7j and cat_finale not in ("Parcs, Zoos & Loisirs", "EHPAD / Hôpital / Clinique"):
-        kg += 20
+        kg += 15
     kg_estimes = max(20, kg)
 
     # --- 2. SCORE CAFÉ (/100) — DOUBLE VOIE (GROS VOLUMES OU HÔTEL > 30 CH.) ---
