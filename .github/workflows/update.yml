@@ -28,9 +28,10 @@ jobs:
           git config user.name "CRM Bot"
           git config user.email "bot@users.noreply.github.com"
           cp prospects.json /tmp/prospects.json
-          git checkout -- .
+          rm -f prospects.json
+          git reset --hard HEAD
           git pull --rebase origin main
-          cp /tmp/prospects.json prospects.json
+          mv /tmp/prospects.json prospects.json
           git add prospects.json
           if ! git diff --staged --quiet; then
             git commit -m "MAJ automatique base prospects Normandie"
