@@ -111,9 +111,35 @@ INDICES_RESIDENCE_APPART = [
 ]
 
 INDICES_EXCLUSION_PARTICULIERS_HOTELS = [
-    "GITE", "GÎTE", "CHAMBRE D'HOTE", "CHAMBRES D'HOTES", "CHAMBRE D HOTE", "CHAMBRES D HOTES",
-    "MEUBLE DE TOURISME", "MEUBLÉ DE TOURISME", "LOCATION SAISONNIERE", "LOCATION SAISONNIÈRE",
-    "AIRBNB", "CAMPING", "CARAVANING", "PARC RESIDENTIEL", "PARC RÉSIDENTIEL", "CHALET", "MOBIL-HOME"
+    "GITE", "GÎTE", "GITES", "GÎTES",
+    "CHAMBRE D'HOTE", "CHAMBRES D'HOTES", "CHAMBRE D HOTE", "CHAMBRES D HOTES",
+    "CHAMBRE D'HÔTE", "CHAMBRES D'HÔTES", "MAISON D'HOTE", "MAISON D'HÔTE", "MAISONS D'HOTE", "MAISONS D'HÔTE",
+    "BED AND BREAKFAST", "BED & BREAKFAST", "BNB", "AIRBNB", "ABRITEL", "BOOKING",
+    "MEUBLE DE TOURISME", "MEUBLÉ DE TOURISME", "MEUBLE ", "MEUBLÉ ",
+    "LOCATION", "LOCATIONS", "LOCATIF", "SAISONNIER", "SAISONNIERE", "SAISONNIÈRE",
+    "APPART", "APPARTHOTEL", "APPART'HOTEL", "APPART-HOTEL", "APPARTCITY", "APPART'CITY",
+    "RESIDENCE", "RÉSIDENCE", "PIERRE & VACANCES", "PIERRE ET VACANCES", "PV EXPLOITATION",
+    "ODALYS", "NEMEA", "VILLAGE VACANCES", "MAEVA", "ADAGIO", "CITADINES",
+    "SEJOURS & AFFAIRES", "SÉJOURS & AFFAIRES", "ZENITUDE", "DOMITYS", "LES SENIORIALES",
+    "CAMPING", "CARAVANING", "PARC RESIDENTIEL", "PARC RÉSIDENTIEL",
+    "CHALET", "MOBIL-HOME", "YOURTE", "ROULOTTE", "CABANE", "TINY HOUSE", "INSOLITE",
+    "STUDIO", "VILLA ", "PAVILLON", "MAISON DE VACANCES", "CONCIERGERIE", "SCI "
+]
+
+INDICES_HOTEL_PRO = [
+    "HOTEL", "HÔTEL", "HOSTELLERIE", "LOGIS", "RELAIS", "AUBERGE DE JEUNESSE", "HOSTEL", "FUAJ",
+    "IBIS", "NOVOTEL", "MERCURE", "CAMPANILE", "KYRIAD", "B&B HOTEL", "PREMIERE CLASSE", "PREMIÈRE CLASSE",
+    "BEST WESTERN", "BRIT HOTEL", "THE ORIGINALS", "GOLDEN TULIP", "HOLIDAY INN", "PULLMAN", "SOFITEL",
+    "ACCOR", "BARRIERE", "BARRIÈRE", "RADISSON", "MARRIOTT", "FASTHOTEL", "HOTEL F1", "HOTELF1"
+]
+
+ETOILES_PAR_ENSEIGNE = [
+    (["SOFITEL", "PULLMAN", "ROYAL BARRIERE", "NORMANDY BARRIERE", "BARRIERE LE ROYAL", "BARRIERE LE NORMANDY"], 5),
+    (["MERCURE", "NOVOTEL", "BEST WESTERN PLUS", "GOLDEN TULIP", "HOLIDAY INN", "RADISSON", "MGALLERY", "MARRIOTT"], 4),
+    (["IBIS STYLES", "KYRIAD", "CAMPANILE", "BEST WESTERN", "BRIT HOTEL", "THE ORIGINALS", "LOGIS HOTEL", "LOGIS HÔTEL"], 3),
+    (["IBIS BUDGET", "B&B HOTEL", "PREMIERE CLASSE", "PREMIÈRE CLASSE", "FASTHOTEL"], 2),
+    (["IBIS "], 3),
+    (["HOTEL F1", "HOTELF1"], 1),
 ]
 
 MOTS_EXCLUSION_FASTFOOD_NUIT_BIERE = [
@@ -213,6 +239,7 @@ def est_exclu_fastfood_nuit_biere(nom, nom_jur, categorie, info_osm=None):
     if info_osm:
         if info_osm.get("amenity") in ("fast_food", "pub", "nightclub"):
             return True
+        # Exclure les bars qui n'ouvrent que le soir (à partir de 17h) d'après OpenStreetMap
         if categorie == "Bar / Café":
             hor = (info_osm.get("horaires") or "").upper()
             if hor and "24/7" not in hor:
@@ -221,6 +248,33 @@ def est_exclu_fastfood_nuit_biere(nom, nom_jur, categorie, info_osm=None):
                 if ouvre_soir and not ouvre_matin:
                     return True
     return False
+
+
+def extraire_etoiles_hotel(nom, nom_jur, info_osm=None):
+    # 1. Tag OSM "stars" (source la plus fiable)
+    raw_stars = str((info_osm or {}).get("stars") or "").strip()
+    m_osm = re.search(r"([1-5])", raw_stars)
+    if m_osm:
+        return int(m_osm.group(1))
+
+    # 2. Mention explicite dans le nom ou la raison sociale (ex: "3*", "4 étoiles")
+    txt = f"{nom or ''} {nom_jur or ''}".upper()
+    m_txt = re.search(r"\b([1-5])\s*(?:\*|ETOILE|ÉTOILE|STARS?)", txt)
+    if m_txt:
+        return int(m_txt.group(1))
+
+    # 3. Enseignes nationales classées
+    for mots, nb in ETOILES_PAR_ENSEIGNE:
+        if any(mot in txt for mot in mots):
+            return nb
+    return 0
+
+
+def est_auberge_de_jeunesse(nom, nom_jur, info_osm=None):
+    if info_osm and info_osm.get("tourism") == "hostel":
+        return True
+    txt = f"{nom or ''} {nom_jur or ''}".upper()
+    return any(k in txt for k in ["AUBERGE DE JEUNESSE", "HOSTEL", "FUAJ"])
 
 
 def deviner_dept_par_coords(lat, lon):
@@ -321,8 +375,8 @@ def recuperer_donnees_osm_normandie():
     (
       node["amenity"~"restaurant|cafe|bar|ice_cream|fire_station"]({bbox});
       way["amenity"~"restaurant|cafe|bar|ice_cream|fire_station"]({bbox});
-      node["tourism"~"hotel|motel|theme_park|zoo|aquarium"]({bbox});
-      way["tourism"~"hotel|motel|theme_park|zoo|aquarium"]({bbox});
+      node["tourism"~"hotel|hostel|theme_park|zoo|aquarium"]({bbox});
+      way["tourism"~"hotel|hostel|theme_park|zoo|aquarium"]({bbox});
       node["leisure"~"bowling_alley|amusement_arcade|trampoline_park|water_park"]({bbox});
       way["leisure"~"bowling_alley|amusement_arcade|trampoline_park|water_park"]({bbox});
       node["shop"~"bakery|pastry"]({bbox});
@@ -376,6 +430,7 @@ def recuperer_donnees_osm_normandie():
                         "site": tags.get("website") or "",
                         "nb_chambres": 0,
                         "chambres_estime": False,
+                        "etoiles": 0,
                         "score": min(100, 22 + 14 + pts_zone + 15),
                         "score_fs": 0,
                         "kg_estimes": 100,
@@ -418,6 +473,7 @@ def recuperer_donnees_osm_normandie():
                         "site": tags.get("website") or "",
                         "nb_chambres": 0,
                         "chambres_estime": False,
+                        "etoiles": 0,
                         "score": 52,
                         "score_fs": min(100, 40 + pts_zone_fs + 15 + 15),
                         "kg_estimes": 80,
@@ -440,6 +496,8 @@ def recuperer_donnees_osm_normandie():
                         "nom": nom_osm.upper(),
                         "nom_affiche": nom_osm,
                         "amenity": tags.get("amenity") or "",
+                        "tourism": tags.get("tourism") or "",
+                        "stars": tags.get("stars") or "",
                         "lat": lat,
                         "lon": lon,
                         "tel": tags.get("phone") or tags.get("contact:phone") or "",
@@ -741,7 +799,7 @@ def collecter_prospects():
                 "lon": round(float(lon), 5),
                 "effectif": "Amicale / Foyer",
                 "dirigeant": "Bureau de l'Amicale",
-                "tel": "", "site": "", "nb_chambres": 0, "chambres_estime": False,
+                "tel": "", "site": "", "nb_chambres": 0, "chambres_estime": False, "etoiles": 0,
                 "score": min(100, 22 + 14 + pts_z + 15), "score_fs": 0, "kg_estimes": 100,
                 "fresh_shake": False, "fresh_shake_raison": "",
                 "procedure": "", "procedure_date": "", "procedure_detail": "",
@@ -787,7 +845,8 @@ def collecter_prospects():
 
                         tranche = etab.get("tranche_effectif_salarie") or ent.get("tranche_effectif_salarie") or "NN"
                         if cible["categorie"] == "Hôtels":
-                            if ORDRE_EFFECTIFS.get(tranche, 0) < 1:
+                            # Exclure les SCI (nature juridique 65xx), les structures sans salarié, les gîtes, locations et apparthôtels
+                            if str(nj).startswith("65") or ORDRE_EFFECTIFS.get(tranche, 0) < 1:
                                 continue
                             nom_test = f"{nom_ent} {etab.get('nom_commercial') or ''} {' '.join(etab.get('liste_enseignes') or [])}".upper()
                             if any(mot in nom_test for mot in INDICES_EXCLUSION_PARTICULIERS_HOTELS):
@@ -807,6 +866,19 @@ def collecter_prospects():
                             continue
                         if est_exclu_fastfood_nuit_biere(nom_affiche, nom_jur, cible["categorie"], info_osm):
                             continue
+
+                        etoiles_hotel = 0
+                        if cible["categorie"] == "Hôtels":
+                            txt_h = f"{nom_affiche} {nom_jur}".upper()
+                            if any(mot in txt_h for mot in INDICES_EXCLUSION_PARTICULIERS_HOTELS):
+                                continue
+                            etoiles_hotel = extraire_etoiles_hotel(nom_affiche, nom_jur, info_osm)
+                            est_auberge = est_auberge_de_jeunesse(nom_affiche, nom_jur, info_osm)
+                            est_osm_hotel = bool(info_osm and info_osm.get("tourism") in ("hotel", "hostel"))
+                            a_mot_hotel_pro = any(mot in txt_h for mot in INDICES_HOTEL_PRO)
+                            # Ne garder que les hôtels étoilés / professionnels confirmés ou auberges de jeunesse
+                            if not (etoiles_hotel >= 1 or est_auberge or est_osm_hotel or (a_mot_hotel_pro and (ORDRE_EFFECTIFS.get(tranche, 0) >= 2 or str(nj).startswith("5")))):
+                                continue
 
                         adresse = etab.get("geo_adresse") or etab.get("adresse") or ""
                         ville = nettoyer_nom(etab.get("libelle_commune") or "")
@@ -840,6 +912,7 @@ def collecter_prospects():
                             "site": (info_osm or {}).get("site", ""),
                             "nb_chambres": nb_chambres,
                             "chambres_estime": ch_est,
+                            "etoiles": etoiles_hotel,
                             "score": score_cafe,
                             "score_fs": score_fs,
                             "kg_estimes": kg_estimes,
