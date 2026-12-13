@@ -19,6 +19,10 @@ DEPARTEMENTS = {
     "50": "Manche",
     "61": "Orne",
     "76": "Seine-Maritime",
+    "22": "Côtes-d'Armor",
+    "35": "Ille-et-Vilaine",
+    "53": "Mayenne",
+    "56": "Morbihan",
 }
 
 ACTIVER_ATOUT_FRANCE = True
@@ -32,6 +36,10 @@ BBOX_DEPARTEMENTS = {
     "50": "48.45,-1.96,49.73,-0.73",  # Manche
     "61": "48.17,-0.87,48.98,0.98",   # Orne
     "76": "49.23,0.06,50.08,1.79",    # Seine-Maritime
+    "22": "48.10,-3.67,48.92,-1.90",  # Côtes-d'Armor
+    "35": "47.62,-2.30,48.72,-1.01",  # Ille-et-Vilaine
+    "53": "47.72,-1.25,48.57,-0.04",  # Mayenne
+    "56": "47.27,-3.74,48.22,-2.03",  # Morbihan
 }
 
 OVERPASS_URLS = [
@@ -94,7 +102,11 @@ CP_GRANDES_VILLES = {
     "50100", "50110", "50120", "50130", "50000", "50400", "50300", "50200",
     "61000", "61100", "61200", "61300", "61140",
     "76000", "76100", "76120", "76130", "76140", "76230", "76300", "76600", "76610", "76620",
-    "76200", "76400", "76790", "76500", "76190", "76290"
+    "76200", "76400", "76790", "76500", "76190", "76290",
+    "22000", "22190", "22300", "22100", "22700", "22500", "22400", "22200",
+    "35000", "35200", "35700", "35400", "35300", "35500", "35800", "35510", "35170", "35136", "35760", "35600", "35260",
+    "53000", "53100", "53200", "53810", "53940",
+    "56000", "56100", "56600", "56270", "56400", "56300", "56700", "56340", "56170", "56800", "56470", "56640", "56370"
 }
 
 CP_VILLES_MOYENNES = {
@@ -102,7 +114,11 @@ CP_VILLES_MOYENNES = {
     "27110", "27120", "27130", "27190", "27210", "27310", "27340", "27460", "27600", "27620",
     "50170", "50270", "50340", "50380", "50500", "50600", "50700", "50800",
     "61400", "61500", "61600", "61700", "61800",
-    "76110", "76150", "76160", "76170", "76210", "76240", "76260", "76330", "76360", "76470", "76520"
+    "76110", "76150", "76160", "76170", "76210", "76240", "76260", "76330", "76360", "76470", "76520",
+    "22600", "22440", "22360", "22120", "22410", "22370", "22240", "22520", "22680", "22560", "22730", "22380", "22430", "22220", "22260",
+    "35131", "35135", "35230", "35270", "35120", "35410", "35470", "35520", "35530", "35580", "35650", "35740", "35830", "35160", "35150",
+    "53600", "53500", "53400", "53230", "53260", "53960", "53950", "53170", "53700", "53120",
+    "56860", "56890", "56450", "56250", "56530", "56520", "56850", "56260", "56290", "56410", "56510", "56360", "56190", "56130", "56200", "56500", "56150", "56320", "56140"
 }
 
 CP_BORD_DE_MER = {
@@ -114,7 +130,14 @@ CP_BORD_DE_MER = {
     "50480", "50530", "50550", "50560", "50580", "50590", "50610", "50660",
     "50720", "50740", "50760", "50770",
     "76111", "76200", "76310", "76370", "76400", "76450", "76460", "76470",
-    "76540", "76550", "76600", "76620", "76740", "76790", "76860", "76910", "76930", "76980"
+    "76540", "76550", "76600", "76620", "76740", "76790", "76860", "76910", "76930", "76980",
+    "22190", "22220", "22240", "22300", "22310", "22360", "22370", "22380", "22410", "22430",
+    "22470", "22500", "22520", "22550", "22560", "22580", "22590", "22610", "22620", "22650",
+    "22660", "22680", "22700", "22710", "22730", "22740", "22770", "22820", "22860", "22870",
+    "35120", "35260", "35350", "35400", "35730", "35780", "35800", "35870", "35960",
+    "56000", "56100", "56170", "56190", "56260", "56270", "56290", "56340", "56360", "56370",
+    "56400", "56410", "56450", "56470", "56510", "56520", "56550", "56570", "56590", "56610",
+    "56640", "56670", "56680", "56730", "56740", "56750", "56760", "56780", "56840", "56860", "56870"
 }
 
 GROUPES_NATIONAUX = [
@@ -209,7 +232,7 @@ INDICES_TABAC_PMU = [
 
 INDICES_GRAND_AXE = [
     "ROUTE NATIONALE", "RN ", "RN13", "RN14", "RN158", "RN12", "RN174", "RN175",
-    "N13", "N14", "N158", "N12", "N174", "N175", "A13", "A84", "A28", "A29"
+    "N13", "N14", "N158", "N12", "N174", "N175", "RN165", "RN166", "RN137", "RN24", "RN176", "N165", "N166", "N137", "N24", "N176", "A13", "A84", "A81", "A28", "A29"
 ]
 
 INDICES_EXCLUSION_SPORT = [
@@ -227,7 +250,7 @@ INDICES_CENTRE_COMMERCIAL = [
     "CENTRE COMMERCIAL", "GALERIE", "C.C", "CC ", "ZAC ", "ZONE COMMERCIALE",
     "PARC D'ACTIVITE", "PARC D ACTIVITE", "RIVES DE L'ORNE", "DOCKS VAUBAN",
     "SAINT-SEVER", "SAINT SEVER", "MONDEVILLE 2", "COTE DE NACRE", "CÔTE DE NACRE",
-    "GRAND CAP", "MONT GAILLARD", "LA LEZARDE", "LA LÉZARDE", "TOURVILLE"
+    "GRAND CAP", "MONT GAILLARD", "LA LEZARDE", "LA LÉZARDE", "TOURVILLE", "ALMA", "GRAND QUARTIER", "CAP MALO", "LA MADELEINE", "LANGUEUX", "K2 LORIENT", "KERLANN"
 ]
 
 INDICES_TERRASSE = [
@@ -238,7 +261,7 @@ INDICES_TERRASSE = [
 INDICES_LOISIRS_FRESH_SHAKE = [
     "BOWLING", "LASER", "TRAMPOLINE", "KARTING", "ZOO", "PARC ANIMALIER",
     "PARC D'ATTRACTION", "PARC D ATTRACTION", "PARC DE LOISIRS", "PARC LOISIRS",
-    "FESTYLAND", "CERZA", "CHAMPREPUS", "ANGE MICHEL", "BOCASSE", "NATUROSPACE",
+    "FESTYLAND", "CERZA", "CHAMPREPUS", "ANGE MICHEL", "BOCASSE", "NATUROSPACE", "KINGOLAND", "BRANFERE", "BRANFÉRÉ", "COBAC PARC", "PONT SCORFF", "TREGOMEUR", "TRÉGOMEUR", "ARMORIPARK",
     "KIDS", "PLAY", "PLAINES DE JEUX", "PLAINE DE JEUX", "JEUX INDOOR",
     "ESCAPE", "AQUA", "PISCINE", "MINI GOLF", "MINIGOLF", "ACCROBRANCHE", "AVENTURE"
 ]
@@ -368,6 +391,14 @@ def est_auberge_de_jeunesse(nom, nom_jur, info_osm=None):
 
 
 def deviner_dept_par_coords(lat, lon):
+    if lon < -2.10:
+        return "22" if lat >= 48.18 else "56"
+    if lon < -1.05:
+        if lat >= 48.55:
+            return "50"
+        return "35" if lon < -1.15 else "53"
+    if lon < -0.15 and lat < 48.50:
+        return "53"
     if lon < -0.95:
         return "50"
     if lon < 0.35 and lat > 48.95:
@@ -597,7 +628,7 @@ def recuperer_hotels_atout_france():
             })
             nb_total += 1
 
-        print(f"-> {nb_total} hôtels classés Atout France indexés sur les 5 départements normands.")
+        print(f"-> {nb_total} hôtels classés Atout France indexés sur les 9 départements (Normandie / Bretagne / Mayenne).")
     except Exception as e:
         print(f"  [!] Atout France indisponible ({e}) — poursuite sans bloquer.")
 
@@ -668,7 +699,7 @@ def recuperer_donnees_osm_normandie():
     if not ACTIVER_ENRICHISSEMENT_OSM:
         return defaultdict(list), [], []
 
-    print("\n=== ENRICHISSEMENT OPENSTREETMAP (5 requêtes par département) ===")
+    print("\n=== ENRICHISSEMENT OPENSTREETMAP (9 requêtes par département) ===")
     grille_chr = defaultdict(list)
     casernes = []
     loisirs_osm = []
@@ -714,7 +745,7 @@ def recuperer_donnees_osm_normandie():
                     cp_c = tags.get("addr:postcode") or ""
                     rue_c = f"{tags.get('addr:housenumber', '')} {tags.get('addr:street', '')}".strip()
                     adresse_c = f"{rue_c} {cp_c} {ville_c}".strip()
-                    dept_c = cp_c[:2] if len(cp_c) >= 2 and cp_c[:2] in DEPARTEMENTS else deviner_dept_par_coords(lat, lon)
+                    dept_c = cp_c[:2] if len(cp_c) >= 2 and cp_c[:2] in DEPARTEMENTS else code_dept
                     pts_zone = 10 if (cp_c in CP_BORD_DE_MER or cp_c in CP_GRANDES_VILLES) else (5 if cp_c in CP_VILLES_MOYENNES else 0)
                     casernes.append({
                         "siret": f"CASERNE-OSM-{el.get('id')}",
@@ -724,7 +755,7 @@ def recuperer_donnees_osm_normandie():
                         "dept": dept_c,
                         "cp": cp_c,
                         "ville": ville_c,
-                        "adresse": adresse_c or f"Normandie ({dept_c})",
+                        "adresse": adresse_c or f"Secteur ({dept_c})",
                         "lat": round(lat, 5),
                         "lon": round(lon, 5),
                         "effectif": "Amicale / Foyer",
@@ -756,7 +787,7 @@ def recuperer_donnees_osm_normandie():
                         continue
                     ville_l = tags.get("addr:city") or ""
                     cp_l = tags.get("addr:postcode") or ""
-                    dept_l = cp_l[:2] if len(cp_l) >= 2 and cp_l[:2] in DEPARTEMENTS else deviner_dept_par_coords(lat, lon)
+                    dept_l = cp_l[:2] if len(cp_l) >= 2 and cp_l[:2] in DEPARTEMENTS else code_dept
                     type_l = tags.get("tourism") or tags.get("leisure") or "Loisirs"
                     pts_zone_fs = 30 if (cp_l in CP_BORD_DE_MER or cp_l in CP_GRANDES_VILLES) else (15 if cp_l in CP_VILLES_MOYENNES else 0)
                     loisirs_osm.append({
@@ -767,7 +798,7 @@ def recuperer_donnees_osm_normandie():
                         "dept": dept_l,
                         "cp": cp_l,
                         "ville": nettoyer_nom(ville_l),
-                        "adresse": f"{cp_l} {ville_l}".strip() or f"Normandie ({dept_l})",
+                        "adresse": f"{cp_l} {ville_l}".strip() or f"Secteur ({dept_l})",
                         "lat": round(lat, 5),
                         "lon": round(lon, 5),
                         "effectif": "Site de loisirs",
@@ -823,7 +854,6 @@ def recuperer_donnees_osm_normandie():
 
     print(f"-> Total OSM : {nb_chr_total} points CHR, {len(casernes)} casernes et {len(loisirs_osm)} sites de loisirs.")
     return grille_chr, casernes, loisirs_osm
-
 
 def osm_compatible_categorie(pt, categorie):
     if not categorie:
@@ -1134,7 +1164,6 @@ def calculer_potentiel(nom, nom_jur, adresse, categorie, tranche_eff, cp, info_o
         est_fs, raison_fs, proc_type, proc_date, proc_detail, flags
     )
 
-
 def interroger_api_insee(params_extra, page=1):
     params = {"etat_administratif": "A", "per_page": 25, "page": page, **params_extra}
     url = "https://recherche-entreprises.api.gouv.fr/search?" + urllib.parse.urlencode(params)
@@ -1159,7 +1188,7 @@ def collecter_prospects():
     for l in loisirs_osm:
         prospects_par_siret[l["siret"]] = l
 
-    print("\n=== EXTRACTION 100% EXHAUSTIVE INSEE (5 DÉPARTEMENTS NORMANDS) ===")
+    print("\n=== EXTRACTION 100% EXHAUSTIVE INSEE (9 DÉPARTEMENTS (NORMANDIE / BRETAGNE / MAYENNE)) ===")
     for code_dept, nom_dept in DEPARTEMENTS.items():
         avant = len(prospects_par_siret)
         print(f"\n-> Département {code_dept} ({nom_dept})...")
@@ -1294,7 +1323,6 @@ def collecter_prospects():
                             # (classés Atout France / étoiles, enseignes/franchises, auberges de jeunesse, ou société hôtelière >= 3 salariés)
                             if not (info_atout or etoiles_hotel >= 1 or est_enseigne_hotel or est_auberge or (a_mot_hotel_pro and rang_tranche >= 2)):
                                 continue
-
                         ville = nettoyer_nom(etab.get("libelle_commune") or "")
                         siren = siret[:9]
                         proc_bodacc = procedures_bodacc.get(siren)

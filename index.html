@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Cafés Folliet — CRM Normandie</title>
+  <title>Cafés Folliet — CRM Terrain</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -302,6 +302,7 @@
     .st-relancer { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
     .st-fidele { background: #f4f4f5; color: #3f3f46; border-color: #d4d4d8; }
     .st-pas-int { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .st-client { background: #dcfce7; color: #166534; border-color: #86efac; }
 
     .p-card-actions {
       display: flex; align-items: center; gap: 7px; padding-top: 4px;
@@ -625,7 +626,7 @@
       <img src="./logo_folliet_blanc.png" alt="Cafés Folliet" class="login-logo" />
     </div>
     <div class="login-card-body">
-      <h2 style="margin:0 0 4px;color:#5c0f16;font-size:1.2rem;font-weight:800;">CRM Terrain Normandie</h2>
+      <h2 style="margin:0 0 4px;color:#5c0f16;font-size:1.2rem;font-weight:800;">CRM Terrain Folliet</h2>
       <p style="font-size:0.83rem;color:#71717a;margin:0 0 18px;">Accès réservé à l'équipe commerciale</p>
       <input type="email" id="loginEmail" placeholder="Adresse e-mail" autocomplete="email" />
       <input type="password" id="loginPass" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter') seConnecter()" />
@@ -743,6 +744,7 @@
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="À relancer" onchange="onMultiChange()" />À relancer</label>
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Très fidèle à la concurrence" onchange="onMultiChange()" />Très fidèle concurrence</label>
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Pas intéressant" onchange="onMultiChange()" />Pas intéressant</label>
+          <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Déjà client" onchange="onMultiChange()" />Déjà client</label>
         </div>
       </div>
 
@@ -754,6 +756,7 @@
           <label class="f-chip-label"><input type="checkbox" id="chkTerrasse" onchange="appliquerFiltres()" />Terrasse / C. Cial</label>
           <label class="f-chip-label"><input type="checkbox" id="chkHotelResto" onchange="appliquerFiltres()" />Hôtel + Resto</label>
           <label class="f-chip-label"><input type="checkbox" id="chkMasquerRJ" onchange="appliquerFiltres()" />Masquer RJ / LJ</label>
+          <label class="f-chip-label"><input type="checkbox" id="chkMasquerClients" onchange="appliquerFiltres()" />Masquer déjà clients</label>
         </div>
       </div>
     </div>
@@ -1070,23 +1073,42 @@
   const ANNUAIRE_EQUIPE = {
     "antoine.bnst@gmail.com": "Antoine BENOIST",
     "justine.griffon2110@gmail.com": "Kevin CAHAGNIER",
-    "jetrelescavor@gmail.com": "Alexandre LEGROUT"
+    "jetrelescavor@gmail.com": "Alexandre LEGROUT",
+    "therve@cafes-folliet.com": "Thomas HERVÉ",
+    "cs@cafes-folliet.com": "Maxime MORTELLEC"
   };
 
   const NOM_RESPONSABLE = "Antoine BENOIST";
   const OBJECTIF_PORTES_JOUR = 2.5;
-  const TOUS_DEPTS_NORMANDIE = ["14", "27", "50", "61", "76"];
+  const DEPTS_NORMANDIE = ["14", "27", "50", "61", "76"];
+  const DEPTS_BRETAGNE = ["50", "22", "56", "35", "53"];
+
+  function estPoleBretagne(nom) {
+    const n = (nom || "").trim().toLowerCase();
+    return n.includes("thomas") || n.includes("herve") || n.includes("hervé") || n.includes("maxime") || n.includes("mortellec");
+  }
+
+  function getMembresPole(nom) {
+    return estPoleBretagne(nom)
+      ? ["Thomas HERVÉ", "Maxime MORTELLEC"]
+      : ["Antoine BENOIST", "Kevin CAHAGNIER", "Alexandre LEGROUT"];
+  }
 
   function getDeptsUtilisateur(nom) {
     const n = (nom || "").trim().toLowerCase();
     if (n.includes("kevin") || n.includes("cahagnier")) return ["14", "50", "61"];
     if (n.includes("alexandre") || n.includes("legrout")) return ["76", "27"];
-    return TOUS_DEPTS_NORMANDIE;
+    if (estPoleBretagne(n)) return DEPTS_BRETAGNE;
+    return DEPTS_NORMANDIE;
   }
 
   function estResponsable(nom) {
     const n = (nom || "").trim().toLowerCase();
-    return !(n.includes("kevin") || n.includes("cahagnier") || n.includes("alexandre") || n.includes("legrout"));
+    return !(
+      n.includes("kevin") || n.includes("cahagnier") ||
+      n.includes("alexandre") || n.includes("legrout") ||
+      n.includes("maxime") || n.includes("mortellec")
+    );
   }
 
   const LIBELLES_DEPTS = {
@@ -1094,7 +1116,11 @@
     "27": "27 - Eure",
     "50": "50 - Manche",
     "61": "61 - Orne",
-    "76": "76 - Seine-Maritime"
+    "76": "76 - Seine-Maritime",
+    "22": "22 - Côtes-d'Armor",
+    "35": "35 - Ille-et-Vilaine",
+    "53": "53 - Mayenne",
+    "56": "56 - Morbihan"
   };
 
   const STATUTS_DISPONIBLES = [
@@ -1104,7 +1130,8 @@
     "Devis à faire",
     "À relancer",
     "Très fidèle à la concurrence",
-    "Pas intéressant"
+    "Pas intéressant",
+    "Déjà client"
   ];
 
   const STATUT_CLASSES = {
@@ -1114,7 +1141,8 @@
     "Devis à faire": "st-devis",
     "À relancer": "st-relancer",
     "Très fidèle à la concurrence": "st-fidele",
-    "Pas intéressant": "st-pas-int"
+    "Pas intéressant": "st-pas-int",
+    "Déjà client": "st-client"
   };
 
   const GROUPES_CHAINES_JS = [
@@ -1284,8 +1312,11 @@
     });
 
     const isResp = estResponsable(utilisateurActif);
+    const commerciauxEquipe = estPoleBretagne(utilisateurActif)
+      ? ["Maxime MORTELLEC"]
+      : ["Kevin CAHAGNIER", "Alexandre LEGROUT"];
     const listeAuteurs = isResp
-      ? ["Kevin CAHAGNIER", "Alexandre LEGROUT", ...(portesParAuteur[utilisateurActif]?.size ? [utilisateurActif] : [])]
+      ? [...commerciauxEquipe, ...(portesParAuteur[utilisateurActif]?.size ? [utilisateurActif] : [])]
       : [utilisateurActif];
 
     const itemsHtml = listeAuteurs.map(nom => {
@@ -1358,6 +1389,9 @@
     appDemarree = true;
     initMenusFiltres();
     afficherBandeauKPI();
+    if (estPoleBretagne(utilisateurActif)) {
+      map.setView([48.25, -2.05], 8);
+    }
 
     try {
       const res = await fetch("./prospects.json?v=" + Date.now());
@@ -1402,7 +1436,9 @@
   }
 
   function initMenusFiltres() {
-    const noms = Object.values(ANNUAIRE_EQUIPE);
+    const noms = estPoleBretagne(utilisateurActif)
+      ? ["Thomas HERVÉ", "Maxime MORTELLEC", "Kevin CAHAGNIER"]
+      : ["Antoine BENOIST", "Kevin CAHAGNIER", "Alexandre LEGROUT"];
     document.getElementById("menuUsersFilter").innerHTML = `
       <label class="f-chip-label"><input type="checkbox" name="fUser" value="__NONE__" onchange="onMultiChange()" />Non attribué</label>
       ${noms.map(n => `<label class="f-chip-label"><input type="checkbox" name="fUser" value="${n}" onchange="onMultiChange()" />${n}</label>`).join('')}
@@ -1435,9 +1471,11 @@
     const s = travailParSiret[p.siret] || {};
     const bf = p.flags || {};
     const procTerrain = s.flags?.statut_lj ? "LJ" : (s.flags?.statut_rj ? "RJ" : "");
-    const attribDefaut = ["14", "50", "61"].includes(p.dept)
-      ? "Kevin CAHAGNIER"
-      : (["76", "27"].includes(p.dept) ? "Alexandre LEGROUT" : "");
+    const attribDefaut = ["22", "35", "53", "56"].includes(p.dept)
+      ? "Maxime MORTELLEC"
+      : (["14", "50", "61"].includes(p.dept)
+          ? "Kevin CAHAGNIER"
+          : (["76", "27"].includes(p.dept) ? "Alexandre LEGROUT" : ""));
 
     return {
       statut: s.statut || "À contacter",
@@ -1590,7 +1628,7 @@
     ["fUser","fDept","fCat","fKg","fCh","fStatut"].forEach(n => { nb += getChecked(n).length; });
     if (document.getElementById("fCP").value.trim()) nb++;
     if (document.getElementById("fTypeIndep").value) nb++;
-    ["chkFreshShake","chkLabels","chkTerrasse","chkHotelResto","chkMasquerRJ"].forEach(id => {
+    ["chkFreshShake","chkLabels","chkTerrasse","chkHotelResto","chkMasquerRJ","chkMasquerClients"].forEach(id => {
       if (document.getElementById(id).checked) nb++;
     });
     if (quickGraalsOnly) nb++;
@@ -1614,6 +1652,7 @@
     const reqTer = document.getElementById("chkTerrasse").checked;
     const reqHR = document.getElementById("chkHotelResto").checked;
     const masquerRJ = document.getElementById("chkMasquerRJ").checked;
+    const masquerClients = document.getElementById("chkMasquerClients").checked;
 
     const deptsAutorises = getDeptsUtilisateur(utilisateurActif);
     let totalSecteur = 0;
@@ -1630,6 +1669,7 @@
 
       if (quickGraalsOnly && score < 80) return false;
       if (masquerRJ && (t.procedureActive === "RJ" || t.procedureActive === "LJ")) return false;
+      if (masquerClients && t.statut === "Déjà client") return false;
       if (reqFS && !t.flags.fresh_shake) return false;
       if (typeIndep === "INDEP" && t.flags.est_chaine) return false;
       if (typeIndep === "CHAINE" && !t.flags.est_chaine) return false;
@@ -2114,7 +2154,7 @@
   // --- GESTION TOURNÉES + MODE TOURNÉE DU JOUR ---
   function creerTournee() {
     const sel = document.getElementById("newTourDest");
-    const noms = Object.values(ANNUAIRE_EQUIPE);
+    const noms = getMembresPole(utilisateurActif);
     sel.innerHTML = noms.map(n => `<option value="${n}" ${n === utilisateurActif ? 'selected' : ''}>${n}</option>`).join('');
     document.getElementById("newTourNom").value = "";
     document.getElementById("modalTournee").classList.add("open");
@@ -2271,7 +2311,20 @@
   }
 
   function rafraichirTournees() {
-    const ids = Object.keys(tournees);
+    const membresPole = getMembresPole(utilisateurActif);
+    const ids = Object.keys(tournees).filter(id => {
+      const tr = tournees[id];
+      if (!tr) return false;
+      return (
+        membresPole.includes(tr.auteur) ||
+        membresPole.includes(tr.attribueA) ||
+        tr.auteur === utilisateurActif ||
+        tr.attribueA === utilisateurActif
+      );
+    });
+    if (tourneeActiveId && !ids.includes(tourneeActiveId)) {
+      tourneeActiveId = ids[0] || "";
+    }
     const respIds = ids.filter(id => tournees[id].isResponsable || estResponsable(tournees[id].auteur));
     const commIds = ids.filter(id => !respIds.includes(id));
 
@@ -2332,7 +2385,8 @@
 
     const selDest = document.getElementById("selectTourneeDest");
     const destActuel = t.attribueA || t.auteur || "";
-    selDest.innerHTML = Object.values(ANNUAIRE_EQUIPE)
+    const nomsDest = Array.from(new Set([...getMembresPole(utilisateurActif), ...(destActuel ? [destActuel] : [])]));
+    selDest.innerHTML = nomsDest
       .map(n => `<option value="${n}" ${n === destActuel ? 'selected' : ''}>${n}</option>`).join('');
     btnMail.textContent = `Envoyer par e-mail à ${destActuel || 'un commercial'}`;
 
@@ -2407,11 +2461,14 @@
   }
 
   function afficherFluxActivites() {
-    const noms = ["TOUS", ...Object.values(ANNUAIRE_EQUIPE)];
+    const membresPole = getMembresPole(utilisateurActif);
+    const noms = ["TOUS", ...membresPole];
     document.getElementById("filtresActiviteEquipe").innerHTML = noms.map(n =>
-      `<button class="act-pill ${filtreActAuteur===n?'active':''}" onclick="filtreActAuteur='${n}';afficherFluxActivites()">${n === "TOUS" ? "Tous" : n.split(" ")[0]}</button>`
+      `<button class="act-pill ${filtreActAuteur===n?'active':''}" onclick="filtreActAuteur='${n}';afficherFluxActivites()">${n === "TOUS" ? "Mon équipe" : n.split(" ")[0]}</button>`
     ).join('');
-    const list = filtreActAuteur === "TOUS" ? activites : activites.filter(a => a.auteur === filtreActAuteur);
+    const list = filtreActAuteur === "TOUS"
+      ? activites.filter(a => membresPole.includes(a.auteur))
+      : activites.filter(a => a.auteur === filtreActAuteur);
     document.getElementById("fluxActiviteEquipe").innerHTML = list.map(a => `
       <div class="act-item">
         <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-muted);font-weight:600;">
@@ -2676,7 +2733,8 @@
       res.kg = v;
     }
 
-    if (/(devis|chiffrage|offre de prix|proposition)/.test(norm)) res.statut = "Devis à faire";
+    if (/(deja client|est client|notre client|client chez nous|client folliet)/.test(norm)) res.statut = "Déjà client";
+    else if (/(devis|chiffrage|offre de prix|proposition)/.test(norm)) res.statut = "Devis à faire";
     else if (/(echantillon|degustation|gouter|tester le cafe|laisser du cafe)/.test(norm)) res.statut = "Échantillonné";
     else if (/(pas interesse|pas interessant|refus|ne veut pas|non interesse)/.test(norm)) res.statut = "Pas intéressant";
     else if (/(fidele|bloque|engage|sous contrat|contrat verrouille)/.test(norm)) res.statut = "Très fidèle à la concurrence";
@@ -2701,7 +2759,7 @@
 
   async function analyserAvecGeminiOptionnel(texte, cleApi) {
     const prompt = `Tu es l'assistant vocal d'un CRM commercial de torréfacteur de café. Extrais en JSON pur (sans markdown) les champs suivants à partir de cette phrase dictée :
-{"action":"visite" ou "nav","navMode":"premier" ou "suivant" ou "","prospect_nom":"","statut":"parmi: À contacter, Repasser visiter, Échantillonné, Devis à faire, À relancer, Très fidèle à la concurrence, Pas intéressant, ou vide","concurrent":"parmi: Café Richard, Lavazza, Proxi Boissons, France Boissons, Bono, Segafredo, Autre, ou vide","kg":nombre annuel ou null,"responsable":"","coord":"tél ou email","note":"résumé propre"}
+{"action":"visite" ou "nav","navMode":"premier" ou "suivant" ou "","prospect_nom":"","statut":"parmi: À contacter, Repasser visiter, Échantillonné, Devis à faire, À relancer, Très fidèle à la concurrence, Pas intéressant, Déjà client, ou vide","concurrent":"parmi: Café Richard, Lavazza, Proxi Boissons, France Boissons, Bono, Segafredo, Autre, ou vide","kg":nombre annuel ou null,"responsable":"","coord":"tél ou email","note":"résumé propre"}
 Phrase : ${texte}`;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cleApi)}`;
     const resp = await fetch(url, {
