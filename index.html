@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Cafés Folliet — CRM Terrain</title>
+  <!-- CRM Terrain Folliet -->
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -376,7 +377,7 @@
     .act-item {
       border: 1px solid var(--border); border-left: 3.5px solid var(--brand-accent);
       border-radius: 11px; padding: 9px 10px; background: var(--surface-alt); font-size: 0.77rem;
-      display: flex; flex-direction: column; gap: 3px;
+      display: flex; flex-direction: column; gap: 3px; white-space: pre-line;
     }
 
     /* ================= MENU BURGER ================= */
@@ -493,7 +494,7 @@
     .check-grid input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--brand-accent); }
     .comment-item {
       background: #fff; border: 1px solid var(--border); border-radius: 10px;
-      padding: 8px 10px; font-size: 0.78rem; line-height: 1.4;
+      padding: 8px 10px; font-size: 0.78rem; line-height: 1.45; white-space: pre-line;
     }
     .comment-meta { font-size: 0.7rem; color: var(--text-muted); font-weight: 700; margin-bottom: 3px; }
 
@@ -720,16 +721,15 @@
 
         <div class="form-grid-2">
           <label class="field-lbl">Rôle
-            <select id="admRole">
+            <select id="admRole" onchange="majVisibiliteResponsableAdmin()">
               <option value="commercial">Commercial</option>
               <option value="responsable">Responsable commercial</option>
               <option value="admin">Administrateur</option>
             </select>
           </label>
-          <label class="field-lbl">Équipe / Pôle
-            <select id="admPole">
-              <option value="NORMANDIE">Pôle Normandie</option>
-              <option value="BRETAGNE">Pôle Bretagne / Mayenne / 50</option>
+          <label class="field-lbl" id="admRespWrap">Responsable rattaché
+            <select id="admResponsable">
+              <option value="">Aucun responsable</option>
             </select>
           </label>
         </div>
@@ -834,6 +834,16 @@
           <label class="f-chip-label"><input type="checkbox" name="fCat" value="Casino" onchange="onMultiChange()" />Casino</label>
           <label class="f-chip-label"><input type="checkbox" name="fCat" value="Caserne de pompiers" onchange="onMultiChange()" />Caserne de pompiers</label>
           <label class="f-chip-label"><input type="checkbox" name="fCat" value="Parcs, Zoos & Loisirs" onchange="onMultiChange()" />Parcs, Zoos & Loisirs</label>
+        </div>
+      </div>
+
+      <div>
+        <div class="detail-sec-title" style="margin-bottom:7px;">Note potentielle (/100)</div>
+        <div class="filter-group-chips">
+          <label class="f-chip-label"><input type="checkbox" name="fNote" value="80+" onchange="onMultiChange()" />🏆 80 à 100 (Graal)</label>
+          <label class="f-chip-label"><input type="checkbox" name="fNote" value="65-79" onchange="onMultiChange()" />🔥 65 à 79 (Très élevé)</label>
+          <label class="f-chip-label"><input type="checkbox" name="fNote" value="45-64" onchange="onMultiChange()" />⭐ 45 à 64 (Élevé)</label>
+          <label class="f-chip-label"><input type="checkbox" name="fNote" value="0-44" onchange="onMultiChange()" />🔹 Moins de 45 (Moyen)</label>
         </div>
       </div>
 
@@ -961,6 +971,91 @@
   </div>
 </div>
 
+<!-- MODALE CRÉATION D'UN PROSPECT TERRAIN -->
+<div id="modalNewProspect" class="sheet-backdrop" onclick="if(event.target===this) fermerModalNewProspect()">
+  <div class="sheet-panel" style="max-width:520px;">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <strong style="font-size:1.02rem;color:var(--brand);">+ Nouveau prospect</strong>
+        <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Ajouté immédiatement sur la carte et partagé avec votre équipe</div>
+      </div>
+      <button type="button" class="sheet-close" onclick="fermerModalNewProspect()">✕</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field-lbl">Nom de l'établissement *
+        <input type="text" id="npNom" placeholder="Ex : Brasserie du Port" />
+      </label>
+
+      <div class="form-grid-2">
+        <label class="field-lbl">Catégorie *
+          <select id="npCat" onchange="document.getElementById('npChambresWrap').style.display = this.value==='Hôtels' ? 'flex' : 'none'">
+            <option value="Brasserie ou Café-Restaurant">Brasserie / Café-Resto</option>
+            <option value="Bar / Café">Bar / Café</option>
+            <option value="Restaurant">Restaurant</option>
+            <option value="Hôtels">Hôtels</option>
+            <option value="Boulangerie">Boulangerie</option>
+            <option value="EHPAD / Hôpital / Clinique">EHPAD / Hôpital / Clinique</option>
+            <option value="Casino">Casino</option>
+            <option value="Caserne de pompiers">Caserne de pompiers</option>
+            <option value="Parcs, Zoos & Loisirs">Parcs, Zoos & Loisirs</option>
+          </select>
+        </label>
+        <label class="field-lbl">Volume café estimé (kg/an)
+          <input type="number" id="npKg" value="120" min="0" />
+        </label>
+      </div>
+
+      <label class="field-lbl" id="npChambresWrap" style="display:none;">Nombre de chambres
+        <input type="number" id="npChambres" value="30" min="0" />
+      </label>
+
+      <div style="display:flex;gap:8px;align-items:flex-end;">
+        <label class="field-lbl" style="flex:1;">Adresse (rue, n°)
+          <input type="text" id="npAdresse" placeholder="Ex : 12 rue de la République" />
+        </label>
+        <button type="button" class="btn-blue btn-sm" style="height:38px;white-space:nowrap;" onclick="remplirGpsNewProspect()">📍 Ma position</button>
+      </div>
+      <div id="npGpsStatus" style="font-size:0.72rem;color:#047857;font-weight:700;display:none;"></div>
+
+      <div class="form-grid-2">
+        <label class="field-lbl">Code postal *
+          <input type="text" id="npCP" placeholder="Ex : 14000" maxlength="5" />
+        </label>
+        <label class="field-lbl">Ville *
+          <input type="text" id="npVille" placeholder="Ex : Caen" />
+        </label>
+      </div>
+
+      <div class="form-grid-2">
+        <label class="field-lbl">Responsable / Contact
+          <input type="text" id="npResp" placeholder="Nom du gérant" />
+        </label>
+        <label class="field-lbl">Téléphone ou E-mail
+          <input type="text" id="npCoord" placeholder="06… ou mail@…" />
+        </label>
+      </div>
+
+      <div class="form-grid-2">
+        <label class="field-lbl">Concurrent en place
+          <select id="npConc"></select>
+        </label>
+        <label class="field-lbl">Statut commercial
+          <select id="npStatut"></select>
+        </label>
+      </div>
+
+      <label class="field-lbl">Note de visite initiale (facultatif — compte +1 porte si renseignée)
+        <textarea id="npNote" rows="2" placeholder="Ex : Nouvelle ouverture, intéressé par une dégustation…"></textarea>
+      </label>
+    </div>
+    <div class="sheet-footer">
+      <button type="button" class="btn-ghost" style="flex:1;" onclick="fermerModalNewProspect()">Annuler</button>
+      <button type="button" id="btnSaveNewProspect" class="btn-primary" style="flex:2;" onclick="validerCreationProspect()">Créer le prospect</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODALE CRÉATION DE TOURNÉE -->
 <div id="modalTournee" class="sheet-backdrop" onclick="if(event.target===this) fermerModalTournee()">
   <div class="sheet-panel" style="max-width:400px;">
@@ -1017,6 +1112,9 @@
       <div class="menu-section-title">Navigation</div>
       <div class="menu-row">
         <button class="menu-item" onclick="allerSection('prospects')"><span>Prospects</span><span class="menu-badge" id="menuCountProspects">0</span></button>
+      </div>
+      <div class="menu-row">
+        <button class="menu-item" style="background:var(--brand-soft);color:var(--brand);border-color:#f3cfd3;" onclick="fermerMenuBurger();ouvrirModalNewProspect()"><span>+ Créer un prospect</span></button>
       </div>
       <div class="menu-row">
         <button class="menu-item" onclick="allerSection('map')"><span>Carte Google Maps</span></button>
@@ -1088,6 +1186,9 @@
     <button type="button" id="btnFiltersTrigger" class="btn-filters-trigger" onclick="ouvrirSheetFiltres()">
       <svg class="icon-svg icon-sm" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
       Filtres <span id="activeFiltersBadge" class="filter-badge-count" style="display:none;">0</span>
+    </button>
+    <button type="button" class="btn-primary" style="padding:8px 11px;border-radius:12px;white-space:nowrap;flex-shrink:0;" onclick="ouvrirModalNewProspect()" title="Créer un prospect">
+      + Prospect
     </button>
   </div>
   <div class="quick-pills">
@@ -1276,21 +1377,73 @@
     return d.some(x => ["22", "35", "53", "56"].includes(x)) && !d.some(x => ["14", "27", "61", "76"].includes(x));
   }
 
+  function getCommerciauxRattaches(emailResp) {
+    if (!emailResp) return [];
+    const eLow = emailResp.trim().toLowerCase();
+    return Object.values(getTousProfils()).filter(
+      u => u.actif !== false && u.role === "commercial" && (u.responsableEmail || "").trim().toLowerCase() === eLow
+    );
+  }
+
   function getMembresPole(nom) {
     const pRef = getProfilParNom(nom) || (nom === utilisateurActif ? getProfilParEmail(utilisateurEmail) : null);
+    const tousActifs = Object.values(getTousProfils()).filter(u => u.actif !== false);
+
+    // L'administrateur voit toute l'équipe active
+    if (pRef && (pRef.role === "admin" || ADMIN_EMAILS.includes((pRef.email || "").toLowerCase()))) {
+      const tous = tousActifs.map(u => u.nom);
+      if (nom && !tous.includes(nom)) tous.push(nom);
+      return Array.from(new Set(tous));
+    }
+
+    // Un responsable commercial voit ses commerciaux rattachés + lui-même
+    if (pRef && pRef.role === "responsable") {
+      const rattaches = getCommerciauxRattaches(pRef.email).map(u => u.nom);
+      const res = [pRef.nom, ...rattaches];
+      if (nom && !res.includes(nom)) res.push(nom);
+      return Array.from(new Set(res));
+    }
+
+    // Un commercial voit son équipe (son responsable + collègues rattachés au même responsable)
+    if (pRef && pRef.responsableEmail) {
+      const respEmail = pRef.responsableEmail.trim().toLowerCase();
+      const resp = getProfilParEmail(respEmail);
+      const collegues = getCommerciauxRattaches(respEmail).map(u => u.nom);
+      const res = [...(resp && resp.actif !== false ? [resp.nom] : []), ...collegues];
+      if (nom && !res.includes(nom)) res.push(nom);
+      return Array.from(new Set(res));
+    }
+
+    // Fallback (comptes sans responsable rattaché)
     const poleCible = pRef?.pole || (estPoleBretagne(nom) ? "BRETAGNE" : "NORMANDIE");
-    const membres = Object.values(getTousProfils())
-      .filter(u => u.actif !== false && (u.pole || "NORMANDIE") === poleCible)
-      .map(u => u.nom);
+    const membres = tousActifs.filter(u => (u.pole || "NORMANDIE") === poleCible).map(u => u.nom);
     if (nom && !membres.includes(nom)) membres.push(nom);
-    return membres;
+    return Array.from(new Set(membres));
   }
 
   function getDeptsUtilisateur(nom) {
     const p = getProfilParNom(nom) || (nom === utilisateurActif ? getProfilParEmail(utilisateurEmail) : null);
-    if (p && Array.isArray(p.depts) && p.depts.length) return p.depts;
-    if (estAdmin(utilisateurEmail)) return DEPTS_NORMANDIE;
-    return [];
+    if (!p) return estAdmin(utilisateurEmail) ? TOUS_DEPTS_BASE : [];
+
+    // Admin : ses départements + tous ceux de ses équipes (ou tous les départements de la base)
+    if (p.role === "admin" || ADMIN_EMAILS.includes((p.email || "").toLowerCase())) {
+      const deptsSet = new Set(Array.isArray(p.depts) ? p.depts : []);
+      Object.values(getTousProfils()).forEach(u => {
+        if (u.actif !== false && Array.isArray(u.depts)) u.depts.forEach(d => deptsSet.add(d));
+      });
+      return deptsSet.size ? Array.from(deptsSet) : TOUS_DEPTS_BASE;
+    }
+
+    // Responsable commercial : hérite automatiquement de tous les départements de ses commerciaux rattachés + les siens
+    if (p.role === "responsable") {
+      const deptsSet = new Set(Array.isArray(p.depts) ? p.depts : []);
+      getCommerciauxRattaches(p.email).forEach(c => {
+        if (Array.isArray(c.depts)) c.depts.forEach(d => deptsSet.add(d));
+      });
+      return Array.from(deptsSet);
+    }
+
+    return Array.isArray(p.depts) ? p.depts : [];
   }
 
   function estResponsable(nom) {
@@ -1511,10 +1664,14 @@ function distKm(lat1, lon1, lat2, lon2) {
 
     const isResp = estResponsable(utilisateurActif);
     const pRef = getProfilParEmail(utilisateurEmail) || getProfilParNom(utilisateurActif);
-    const poleActif = pRef?.pole || (estPoleBretagne(utilisateurActif) ? "BRETAGNE" : "NORMANDIE");
-    const commerciauxEquipe = Object.values(getTousProfils())
-      .filter(u => u.actif !== false && (u.pole || "NORMANDIE") === poleActif && u.role === "commercial")
-      .map(u => u.nom);
+    let commerciauxEquipe = [];
+    if (estAdmin(utilisateurEmail)) {
+      commerciauxEquipe = Object.values(getTousProfils())
+        .filter(u => u.actif !== false && u.role === "commercial")
+        .map(u => u.nom);
+    } else if (pRef && pRef.role === "responsable") {
+      commerciauxEquipe = getCommerciauxRattaches(pRef.email).map(u => u.nom);
+    }
     const listeAuteurs = isResp
       ? [...commerciauxEquipe, ...(portesParAuteur[utilisateurActif]?.size || !commerciauxEquipe.length ? [utilisateurActif] : [])]
       : [utilisateurActif];
@@ -1639,7 +1796,8 @@ function distKm(lat1, lon1, lat2, lon2) {
     try {
       const res = await fetch("./prospects.json?v=" + Date.now());
       const data = await res.json();
-      baseProspects = data.prospects || [];
+      const customDejaCharges = baseProspects.filter(x => String(x.siret || '').startsWith("CUSTOM-"));
+      baseProspects = [...customDejaCharges, ...(data.prospects || [])];
       baseProspects.forEach(p => mapProspects.set(p.siret, p));
       document.getElementById("badgeDateBase").textContent = `Base : ${data.updated_at || ''} (${baseProspects.length})`;
       appliquerFiltres();
@@ -1648,7 +1806,17 @@ function distKm(lat1, lon1, lat2, lon2) {
     }
 
     db.collection("prospects_data").onSnapshot(snap => {
-      snap.forEach(doc => { travailParSiret[doc.id] = doc.data(); });
+      snap.forEach(doc => {
+        const d = doc.data();
+        travailParSiret[doc.id] = d;
+        if (d && d.estCustom && d.customData) {
+          const cpObj = { ...d.customData, siret: doc.id };
+          const idx = baseProspects.findIndex(x => x.siret === doc.id);
+          if (idx >= 0) baseProspects[idx] = cpObj;
+          else baseProspects.unshift(cpObj);
+          mapProspects.set(doc.id, cpObj);
+        }
+      });
       appliquerFiltres();
       if (ficheOuverteSiret) afficherFicheProspect(ficheOuverteSiret, true);
       if (document.getElementById("tourModeOverlay").classList.contains("open")) afficherEtapeModeTournee();
@@ -1665,7 +1833,7 @@ function distKm(lat1, lon1, lat2, lon2) {
 
     db.collection("activites").orderBy("ts", "desc").limit(100).onSnapshot(snap => {
       activites = [];
-      snap.forEach(doc => activites.push(doc.data()));
+      snap.forEach(doc => activites.push({ id: doc.id, ...doc.data() }));
       afficherFluxActivites();
     });
 
@@ -1673,7 +1841,7 @@ function distKm(lat1, lon1, lat2, lon2) {
     const debutMoisTs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     db.collection("activites").where("ts", ">=", debutMoisTs).onSnapshot(snap => {
       activitesMois = [];
-      snap.forEach(doc => activitesMois.push(doc.data()));
+      snap.forEach(doc => activitesMois.push({ id: doc.id, ...doc.data() }));
       afficherBandeauKPI();
     });
   }
@@ -1865,7 +2033,7 @@ function distKm(lat1, lon1, lat2, lon2) {
 
   function majCompteurFiltresActifs() {
     let nb = 0;
-    ["fUser","fDept","fCat","fKg","fCh","fStatut"].forEach(n => { nb += getChecked(n).length; });
+    ["fUser","fDept","fCat","fNote","fKg","fCh","fStatut"].forEach(n => { nb += getChecked(n).length; });
     if (document.getElementById("fCP").value.trim()) nb++;
     if (document.getElementById("fTypeIndep").value) nb++;
     ["chkFreshShake","chkLabels","chkTerrasse","chkHotelResto","chkMasquerRJ","chkMasquerClients"].forEach(id => {
@@ -1883,7 +2051,7 @@ function distKm(lat1, lon1, lat2, lon2) {
   function appliquerFiltres() {
     const qMots = normaliserRecherche(document.getElementById("fSearch").value).split(" ").filter(Boolean);
     const users = getChecked("fUser"), depts = getChecked("fDept"), cats = getChecked("fCat");
-    const kgR = getChecked("fKg"), chR = getChecked("fCh"), statuts = getChecked("fStatut");
+    const noteR = getChecked("fNote"), kgR = getChecked("fKg"), chR = getChecked("fCh"), statuts = getChecked("fStatut");
     const cp = document.getElementById("fCP").value.trim();
     const typeIndep = document.getElementById("fTypeIndep").value;
     const tri = document.getElementById("fTri").value;
@@ -1908,6 +2076,7 @@ function distKm(lat1, lon1, lat2, lon2) {
       const ch = t.chambresOverride !== null ? t.chambresOverride : (p.nb_chambres || 0);
 
       if (quickGraalsOnly && score < 80) return false;
+      if (noteR.length && !noteR.some(r => r==="80+" ? score>=80 : r==="65-79" ? (score>=65 && score<80) : r==="45-64" ? (score>=45 && score<65) : score<45)) return false;
       if (masquerRJ && (t.procedureActive === "RJ" || t.procedureActive === "LJ")) return false;
       if (masquerClients && t.statut === "Déjà client") return false;
       if (reqFS && !t.flags.fresh_shake) return false;
@@ -2092,7 +2261,13 @@ function distKm(lat1, lon1, lat2, lon2) {
         </label>
         <button type="button" class="btn-green" style="width:100%;padding:11px;" onclick="ajouterCom('${p.siret}')">Enregistrer la visite (+1 porte)</button>
         ${t.commentaires.length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
-          ${t.commentaires.map(c => `<div class="comment-item"><div class="comment-meta">${c.date} • ${c.auteur}</div><div>${c.texte}</div></div>`).join('')}
+          ${t.commentaires.map((c, idx) => `<div class="comment-item">
+            <div class="comment-meta" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span>${c.date} • ${c.auteur}</span>
+              ${estResponsable(utilisateurActif) ? `<button type="button" class="btn-danger-soft btn-sm" style="padding:2px 7px;font-size:0.68rem;" onclick="supprimerRapportProspect('${p.siret}', ${idx})" title="Supprimer ce rapport">✕</button>` : ''}
+            </div>
+            <div>${c.texte}</div>
+          </div>`).join('')}
         </div>` : ''}
       </div>
 
@@ -2207,6 +2382,87 @@ function distKm(lat1, lon1, lat2, lon2) {
       enregistrerActivite(siret, getNomAffiche(p, getTravail(p)), "Alerte", `${key === "statut_lj" ? "LJ" : "RJ"} ${checked ? "signalé" : "retiré"}`);
     }
   }
+  function getJourCle(dt = new Date()) {
+    return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  }
+
+  function compilerCompteRenduDuJour(siret, { conc = "", kgVal = "", resp = "", coord = "", txt = "", statut = "", isVocal = false }) {
+    const p = mapProspects.get(siret);
+    if (!p) return null;
+    const t = getTravail(p);
+    const nowDt = new Date();
+    const jourCle = getJourCle(nowDt);
+    const dateJourFr = nowDt.toLocaleDateString('fr-FR');
+    const heureFr = nowDt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+    const details = [];
+    if (conc) details.push(`Concurrent : ${conc}`);
+    if (kgVal !== "" && kgVal !== undefined && kgVal !== null) details.push(`Vol : ${kgVal} kg/an`);
+    if (resp) details.push(`Resp : ${resp}`);
+    if (coord) details.push(`Contact : ${coord}`);
+    if (txt) details.push(txt);
+    const prefix = isVocal ? "[Vocal] " : "";
+    const entreeTexte = prefix + (details.join(" • ") || "Visite enregistrée");
+
+    // Recherche d'un rapport existant le même jour par le même auteur sur ce prospect
+    const commentaires = [...t.commentaires];
+    const idxMemeJour = commentaires.findIndex(c =>
+      c.auteur === utilisateurActif && (c.jourCle === jourCle || String(c.date || "").startsWith(dateJourFr))
+    );
+
+    let texteCompile = entreeTexte;
+    let estMiseAJourJour = false;
+    if (idxMemeJour >= 0) {
+      estMiseAJourJour = true;
+      const existant = commentaires[idxMemeJour];
+      const baseTxt = (existant.texte || "").trim();
+      texteCompile = baseTxt ? `${baseTxt}
+• [${heureFr}] ${entreeTexte}` : entreeTexte;
+      commentaires.splice(idxMemeJour, 1);
+      commentaires.unshift({
+        jourCle,
+        date: `${dateJourFr} (MAJ ${heureFr})`,
+        auteur: utilisateurActif,
+        texte: texteCompile
+      });
+    } else {
+      commentaires.unshift({
+        jourCle,
+        date: `${dateJourFr} ${heureFr}`,
+        auteur: utilisateurActif,
+        texte: texteCompile
+      });
+    }
+
+    const patch = {
+      commentaires,
+      attribueA: t.attribueA || utilisateurActif,
+      concurrent: conc || t.concurrent,
+      contactNom: resp || t.contactNom,
+      contactCoord: coord || t.contactCoord
+    };
+    if (statut) patch.statut = statut;
+    if (kgVal !== "" && kgVal !== undefined && kgVal !== null) patch.kgOverride = Math.max(0, parseInt(kgVal, 10));
+
+    sauvegarderProspect(siret, patch);
+
+    // 1 seule action compilée par jour dans la collection "activites"
+    const auteurSlug = normaliserRecherche(utilisateurActif).replace(/[^a-z0-9]+/g, "_").slice(0, 32) || "user";
+    const actDocId = `note_${jourCle}_${siret}_${auteurSlug}`;
+    db.collection("activites").doc(actDocId).set({
+      ts: nowDt.getTime(),
+      jourCle,
+      date: `${dateJourFr} à ${heureFr}`,
+      auteur: utilisateurActif,
+      siret,
+      nomEtab: getNomAffiche(p, t),
+      type: "Note",
+      detail: texteCompile
+    }, { merge: true });
+
+    return { estMiseAJourJour, nomAffiche: getNomAffiche(p, t), ancienStatut: t.statut };
+  }
+
   function ajouterCom(siret) {
     const conc = (document.getElementById("vis-conc-" + siret)?.value || "").trim();
     const kgVal = document.getElementById("vis-kg-" + siret)?.value;
@@ -2215,23 +2471,64 @@ function distKm(lat1, lon1, lat2, lon2) {
     const txt = (document.getElementById("com-" + siret)?.value || "").trim();
     if (!txt && !conc && !resp && !coord) return showToast("Renseignez au moins une info ou un commentaire", "err");
 
-    const p = mapProspects.get(siret), t = getTravail(p);
-    const details = [];
-    if (conc) details.push(`Concurrent : ${conc}`);
-    if (kgVal) details.push(`Vol : ${kgVal} kg/an`);
-    if (resp) details.push(`Resp : ${resp}`);
-    if (coord) details.push(`Contact : ${coord}`);
-    if (txt) details.push(txt);
-    const texteFinal = details.join(" • ");
+    const res = compilerCompteRenduDuJour(siret, { conc, kgVal, resp, coord, txt, isVocal: false });
+    if (res) {
+      showToast(res.estMiseAJourJour ? "Compte-rendu du jour complété (1 action)" : "Visite enregistrée • +1 porte poussée !", "ok");
+    }
+  }
 
-    const now = new Date().toLocaleDateString('fr-FR') + " " + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const commentaires = [{ date: now, auteur: utilisateurActif, texte: texteFinal }, ...t.commentaires];
-    const patch = { commentaires, attribueA: t.attribueA || utilisateurActif, concurrent: conc, contactNom: resp, contactCoord: coord };
-    if (kgVal !== "" && kgVal !== undefined) patch.kgOverride = Math.max(0, parseInt(kgVal, 10));
+  async function supprimerRapportProspect(siret, idx) {
+    if (!estResponsable(utilisateurActif)) return showToast("Action réservée au responsable", "err");
+    const p = mapProspects.get(siret);
+    if (!p) return;
+    const t = getTravail(p);
+    const cible = t.commentaires[idx];
+    if (!cible) return;
+    if (!confirm(`Supprimer ce rapport de ${cible.auteur} ?\n\nLa barre d'évolution des portes sera recalculée automatiquement.`)) return;
 
-    sauvegarderProspect(siret, patch);
-    enregistrerActivite(siret, getNomAffiche(p, t), "Note", texteFinal);
-    showToast(`Visite enregistrée • +1 porte poussée !`, "ok");
+    const nouveauxComs = t.commentaires.filter((_, i) => i !== idx);
+    sauvegarderProspect(siret, { commentaires: nouveauxComs });
+
+    try {
+      const snap = await db.collection("activites").where("siret", "==", siret).get();
+      const batch = db.batch();
+      let nbSuppr = 0;
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (d.type === "Note" && d.auteur === cible.auteur && d.detail === cible.texte) {
+          batch.delete(doc.ref);
+          nbSuppr++;
+        }
+      });
+      if (nbSuppr > 0) await batch.commit();
+      showToast("Rapport supprimé • Compteur de portes mis à jour", "info");
+    } catch (e) {
+      console.error(e);
+      showToast("Rapport retiré de la fiche (erreur synchro compteur)", "err");
+    }
+  }
+
+  async function supprimerActiviteRapport(actId) {
+    if (!estResponsable(utilisateurActif)) return showToast("Action réservée au responsable", "err");
+    const act = activites.find(a => a.id === actId) || activitesMois.find(a => a.id === actId);
+    if (!act) return;
+    if (!confirm(`Supprimer ce rapport de ${act.auteur} (${act.nomEtab}) ?\n\nLa barre d'évolution des portes sera recalculée automatiquement.`)) return;
+
+    try {
+      await db.collection("activites").doc(actId).delete();
+      if (act.siret && travailParSiret[act.siret]?.commentaires) {
+        const coms = travailParSiret[act.siret].commentaires;
+        const idxCom = coms.findIndex(c => c.auteur === act.auteur && c.texte === act.detail);
+        if (idxCom >= 0) {
+          const nouveauxComs = coms.filter((_, i) => i !== idxCom);
+          sauvegarderProspect(act.siret, { commentaires: nouveauxComs });
+        }
+      }
+      showToast("Rapport supprimé • Compteur de portes ajusté", "info");
+    } catch (e) {
+      console.error(e);
+      showToast("Erreur lors de la suppression du rapport", "err");
+    }
   }
 
   // --- CARTE CLUSTERING ---
@@ -2546,9 +2843,16 @@ function distKm(lat1, lon1, lat2, lon2) {
       `<button class="act-pill ${filtreActAuteur===n?'active':''}" onclick="filtreActAuteur='${n}';afficherFluxActivites()">${n === "TOUS" ? "Mon équipe" : n.split(" ")[0]}</button>`
     ).join('');
     const list = filtreActAuteur === "TOUS" ? activites.filter(a => membresPole.includes(a.auteur)) : activites.filter(a => a.auteur === filtreActAuteur);
+    const peutSupprRapport = estResponsable(utilisateurActif);
     document.getElementById("fluxActiviteEquipe").innerHTML = list.map(a => `
       <div class="act-item">
-        <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-muted);font-weight:600;"><span>${a.auteur}</span><span>${a.date}</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.7rem;color:var(--text-muted);font-weight:600;">
+          <span>${a.auteur}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span>${a.date}</span>
+            ${peutSupprRapport && a.type === "Note" && a.id ? `<button type="button" class="btn-danger-soft btn-sm" style="padding:2px 6px;font-size:0.66rem;" onclick="supprimerActiviteRapport('${a.id}')" title="Supprimer ce rapport et ajuster le compteur">✕</button>` : ''}
+          </span>
+        </div>
         <div style="font-weight:800;cursor:pointer;color:var(--brand);" onclick="ouvrirFicheProspect('${a.siret}')">${a.nomEtab}</div>
         <div style="color:#3f3f46;"><strong>${a.type}</strong> : ${a.detail}</div>
       </div>
@@ -2802,23 +3106,12 @@ function distKm(lat1, lon1, lat2, lon2) {
     const statut = document.getElementById("vocStatut").value, conc = document.getElementById("vocConcurrent").value;
     const kgRaw = document.getElementById("vocKg").value, resp = document.getElementById("vocResp").value.trim();
     const coord = document.getElementById("vocCoord").value.trim(), note = document.getElementById("vocNote").value.trim();
-    const t = getTravail(p), details = [];
-    if (conc) details.push(`Concurrent : ${conc}`);
-    if (kgRaw) details.push(`Vol : ${kgRaw} kg/an`);
-    if (resp) details.push(`Resp : ${resp}`);
-    if (coord) details.push(`Contact : ${coord}`);
-    if (note) details.push(note);
-    const texteFinal = details.join(" • ") || "Visite enregistrée à la voix";
-    const now = new Date().toLocaleDateString('fr-FR') + " " + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const patch = { statut, commentaires: [{ date: now, auteur: utilisateurActif, texte: `[Vocal] ${texteFinal}` }, ...t.commentaires], attribueA: t.attribueA || utilisateurActif, concurrent: conc, contactNom: resp, contactCoord: coord };
-    if (kgRaw !== "" && kgRaw !== undefined) patch.kgOverride = Math.max(0, parseInt(kgRaw, 10));
-    sauvegarderProspect(siret, patch);
-    enregistrerActivite(siret, getNomAffiche(p, t), "Note", `[Vocal] ${texteFinal}`);
-    if (statut !== t.statut) enregistrerActivite(siret, getNomAffiche(p, t), "Statut", `Passé en « ${statut} »`);
+    const res = compilerCompteRenduDuJour(siret, { conc, kgVal: kgRaw, resp, coord, txt: note, statut, isVocal: true });
+    if (res && statut !== res.ancienStatut) enregistrerActivite(siret, res.nomAffiche, "Statut", `Passé en « ${statut} »`);
     const etapes = tournees[tourneeActiveId]?.etapes || [];
     if (etapes.indexOf(siret) >= 0) vocalEtapeIdx = etapes.indexOf(siret);
-    parlerVocal(`C'est enregistré pour ${getNomAffiche(p, t)}.`);
-    showToast(`Enregistré pour ${getNomAffiche(p, t)} • +1 porte`, "ok");
+    parlerVocal(`C'est enregistré pour ${res?.nomAffiche || p.nom}.`);
+    showToast(res?.estMiseAJourJour ? `Compte-rendu du jour complété (${res.nomAffiche})` : `Enregistré pour ${res?.nomAffiche || p.nom} • +1 porte`, "ok");
     if (allerSuivant && etapes.length) { document.getElementById("vocalPreview").classList.remove("visible"); lancerActionTourneeVocale("suivant"); }
     else fermerModalVocal();
   }
@@ -2841,11 +3134,26 @@ function distKm(lat1, lon1, lat2, lon2) {
 
   function fermerModalAdmin() { document.getElementById("sheetAdmin").classList.remove("open"); }
 
+  function peuplerSelectResponsablesAdmin(valSelectionnee = "") {
+    const sel = document.getElementById("admResponsable");
+    if (!sel) return;
+    const resps = Object.values(getTousProfils())
+      .filter(u => u.actif !== false && (u.role === "responsable" || u.role === "admin"))
+      .sort((a, b) => (a.nom || "").localeCompare(b.nom || ""));
+    sel.innerHTML = `<option value="">Aucun responsable</option>` + resps.map(r =>
+      `<option value="${r.email.toLowerCase()}" ${r.email.toLowerCase() === (valSelectionnee || "").toLowerCase() ? 'selected' : ''}>${r.nom} (${r.role === 'admin' ? 'Admin' : 'Resp.'})</option>`
+    ).join('');
+  }
+
+  function majVisibiliteResponsableAdmin() {
+    const role = document.getElementById("admRole").value;
+    const wrap = document.getElementById("admRespWrap");
+    if (wrap) wrap.style.display = role === "commercial" ? "flex" : "none";
+  }
+
   function appliquerPresetDeptsAdmin(preset) {
     const cible = preset === "NORMANDIE" ? DEPTS_NORMANDIE : (preset === "BRETAGNE" ? DEPTS_BRETAGNE : TOUS_DEPTS_BASE);
     document.querySelectorAll('input[name="admDept"]').forEach(cb => { cb.checked = cible.includes(cb.value); });
-    if (preset === "BRETAGNE") document.getElementById("admPole").value = "BRETAGNE";
-    else if (preset === "NORMANDIE") document.getElementById("admPole").value = "NORMANDIE";
   }
 
   function resetFormAdmin() {
@@ -2858,7 +3166,8 @@ function distKm(lat1, lon1, lat2, lon2) {
     document.getElementById("admPass").value = "";
     document.getElementById("admPassWrap").style.display = "block";
     document.getElementById("admRole").value = "commercial";
-    document.getElementById("admPole").value = "NORMANDIE";
+    peuplerSelectResponsablesAdmin("");
+    majVisibiliteResponsableAdmin();
     document.getElementById("btnAdminSave").textContent = "Créer le participant";
     document.querySelectorAll('input[name="admDept"]').forEach(cb => { cb.checked = false; });
   }
@@ -2874,7 +3183,8 @@ function distKm(lat1, lon1, lat2, lon2) {
     emailEl.value = u.email || ""; emailEl.disabled = true;
     document.getElementById("admPassWrap").style.display = "none";
     document.getElementById("admRole").value = u.role || "commercial";
-    document.getElementById("admPole").value = u.pole || "NORMANDIE";
+    peuplerSelectResponsablesAdmin(u.responsableEmail || "");
+    majVisibiliteResponsableAdmin();
     document.getElementById("btnAdminSave").textContent = "Enregistrer les modifications";
     const deptsSet = new Set(u.depts || []);
     document.querySelectorAll('input[name="admDept"]').forEach(cb => { cb.checked = deptsSet.has(cb.value); });
@@ -2892,8 +3202,13 @@ function distKm(lat1, lon1, lat2, lon2) {
       const isSelf = u.email.toLowerCase() === utilisateurEmail || ADMIN_EMAILS.includes(u.email.toLowerCase());
       const roleCls = u.role === "admin" ? "role-admin" : (u.role === "responsable" ? "role-responsable" : "role-commercial");
       const roleLbl = u.role === "admin" ? "Admin" : (u.role === "responsable" ? "Responsable" : "Commercial");
-      const poleLbl = u.pole === "BRETAGNE" ? "Bretagne / Mayenne / 50" : "Normandie";
-      const deptsTxt = (u.depts || []).join(" · ") || "Aucun";
+      const respObj = u.responsableEmail ? getProfilParEmail(u.responsableEmail) : null;
+      const nbRattaches = u.role === "responsable" ? getCommerciauxRattaches(u.email).length : 0;
+      const sousInfo = u.role === "commercial"
+        ? (respObj ? `Rattaché à ${respObj.nom}` : "Sans responsable")
+        : (u.role === "responsable" ? `${nbRattaches} commercial${nbRattaches > 1 ? 'aux' : ''} rattaché${nbRattaches > 1 ? 's' : ''}` : "Accès global");
+      const deptsAffiches = u.role === "responsable" ? getDeptsUtilisateur(u.nom) : (u.depts || []);
+      const deptsTxt = deptsAffiches.join(" · ") || "Aucun";
       const actif = u.actif !== false;
 
       return `
@@ -2905,7 +3220,7 @@ function distKm(lat1, lon1, lat2, lon2) {
                 <span class="role-badge ${roleCls}">${roleLbl}</span>
                 <span class="${actif ? 'status-dot-on' : 'status-dot-off'}">${actif ? '● Actif' : '● Accès coupé'}</span>
               </div>
-              <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${u.email} • ${poleLbl}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${u.email} • ${sousInfo}</div>
             </div>
           </div>
           <div style="font-size:0.75rem;color:#3f3f46;"><strong>Départements :</strong> ${deptsTxt}</div>
@@ -2926,12 +3241,12 @@ function distKm(lat1, lon1, lat2, lon2) {
     const email = (adminEditEmail || document.getElementById("admEmail").value || "").trim().toLowerCase();
     const pass = (document.getElementById("admPass").value || "").trim();
     const role = document.getElementById("admRole").value;
-    const pole = document.getElementById("admPole").value;
+    const responsableEmail = role === "commercial" ? (document.getElementById("admResponsable").value || "").trim().toLowerCase() : "";
     const depts = Array.from(document.querySelectorAll('input[name="admDept"]:checked')).map(c => c.value);
 
     if (!nom) return showToast("Indiquez le prénom et le nom", "err");
     if (!email || !email.includes("@")) return showToast("Adresse e-mail invalide", "err");
-    if (!depts.length) return showToast("Sélectionnez au moins un département", "err");
+    if (role === "commercial" && !depts.length) return showToast("Sélectionnez au moins un département", "err");
 
     const btn = document.getElementById("btnAdminSave");
     btn.disabled = true;
@@ -2953,8 +3268,10 @@ function distKm(lat1, lon1, lat2, lon2) {
       }
 
       const existant = getProfilParEmail(email);
+      const poleCalc = depts.some(d => ["22", "35", "53", "56"].includes(d)) && !depts.some(d => ["14", "27", "61", "76"].includes(d)) ? "BRETAGNE" : "NORMANDIE";
       await db.collection("utilisateurs").doc(email).set({
-        email, nom, role: ADMIN_EMAILS.includes(email) ? "admin" : role, pole, depts,
+        email, nom, role: ADMIN_EMAILS.includes(email) ? "admin" : role,
+        responsableEmail, pole: poleCalc, depts,
         actif: existant ? existant.actif !== false : true, updatedAt: Date.now()
       }, { merge: true });
 
@@ -3003,6 +3320,149 @@ function distKm(lat1, lon1, lat2, lon2) {
       showToast(`E-mail de réinitialisation envoyé à ${email}`, "ok");
     } catch (e) { showToast("Erreur d'envoi : " + (e.message || e.code), "err"); }
   }
+
+  // ============================================================================
+  // CRÉATION MANUELLE D'UN PROSPECT (COMMERCIAUX & RESPONSABLES)
+  // ============================================================================
+  const CENTRES_DEPTS = {
+    "14": [49.1829, -0.3707], "27": [49.0270, 1.1508], "50": [49.1167, -1.0833],
+    "61": [48.4329, 0.0913],  "76": [49.4432, 1.0999], "22": [48.5141, -2.7658],
+    "35": [48.1173, -1.6778], "53": [48.0706, -0.7734], "56": [47.6582, -2.7608]
+  };
+  let npCoordsGps = null;
+
+  function ouvrirModalNewProspect() {
+    npCoordsGps = null;
+    document.getElementById("npNom").value = "";
+    document.getElementById("npCat").value = "Brasserie ou Café-Restaurant";
+    document.getElementById("npChambresWrap").style.display = "none";
+    document.getElementById("npChambres").value = "30";
+    document.getElementById("npKg").value = "120";
+    document.getElementById("npAdresse").value = "";
+    document.getElementById("npCP").value = "";
+    document.getElementById("npVille").value = "";
+    document.getElementById("npResp").value = "";
+    document.getElementById("npCoord").value = "";
+    document.getElementById("npNote").value = "";
+    document.getElementById("npGpsStatus").style.display = "none";
+    document.getElementById("npConc").innerHTML = `<option value="">Non précisé</option>` + CONCURRENTS_LISTE.map(c => `<option value="${c}">${c}</option>`).join('');
+    document.getElementById("npStatut").innerHTML = STATUTS_DISPONIBLES.map(s => `<option value="${s}">${s}</option>`).join('');
+    document.getElementById("modalNewProspect").classList.add("open");
+    setTimeout(() => document.getElementById("npNom").focus(), 80);
+  }
+
+  function fermerModalNewProspect() {
+    document.getElementById("modalNewProspect").classList.remove("open");
+  }
+
+  function remplirGpsNewProspect() {
+    if (!navigator.geolocation) return showToast("Géolocalisation non supportée", "err");
+    const st = document.getElementById("npGpsStatus");
+    st.style.display = "block";
+    st.style.color = "#2563eb";
+    st.textContent = "Recherche de votre position GPS…";
+    navigator.geolocation.getCurrentPosition(async pos => {
+      npCoordsGps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      st.style.color = "#047857";
+      st.textContent = `Position GPS capturée (${npCoordsGps.lat.toFixed(4)}, ${npCoordsGps.lon.toFixed(4)})`;
+      try {
+        const r = await fetch(`https://api-adresse.data.gouv.fr/reverse/?lon=${npCoordsGps.lon}&lat=${npCoordsGps.lat}`);
+        const d = await r.json();
+        const feat = d.features?.[0]?.properties;
+        if (feat) {
+          if (!document.getElementById("npAdresse").value) document.getElementById("npAdresse").value = feat.name || "";
+          if (!document.getElementById("npCP").value) document.getElementById("npCP").value = feat.postcode || "";
+          if (!document.getElementById("npVille").value) document.getElementById("npVille").value = feat.city || "";
+        }
+      } catch {}
+    }, () => {
+      st.style.color = "#dc2626";
+      st.textContent = "Position GPS indisponible : saisissez l'adresse manuellement.";
+    }, { enableHighAccuracy: true });
+  }
+
+  async function validerCreationProspect() {
+    const nom = (document.getElementById("npNom").value || "").trim();
+    const categorie = document.getElementById("npCat").value;
+    const kg = Math.max(0, parseInt(document.getElementById("npKg").value || "100", 10));
+    const chambres = categorie === "Hôtels" ? Math.max(0, parseInt(document.getElementById("npChambres").value || "0", 10)) : 0;
+    const rue = (document.getElementById("npAdresse").value || "").trim();
+    const cp = (document.getElementById("npCP").value || "").trim();
+    const ville = (document.getElementById("npVille").value || "").trim();
+    const resp = (document.getElementById("npResp").value || "").trim();
+    const coord = (document.getElementById("npCoord").value || "").trim();
+    const conc = (document.getElementById("npConc").value || "").trim();
+    const statut = document.getElementById("npStatut").value;
+    const note = (document.getElementById("npNote").value || "").trim();
+
+    if (!nom) return showToast("Indiquez le nom de l'établissement", "err");
+    if (!cp || cp.length < 2) return showToast("Indiquez le code postal", "err");
+    if (!ville) return showToast("Indiquez la ville", "err");
+
+    const dept = cp.slice(0, 2);
+    const btn = document.getElementById("btnSaveNewProspect");
+    btn.disabled = true;
+
+    try {
+      let lat = npCoordsGps?.lat || null;
+      let lon = npCoordsGps?.lon || null;
+      const adresseComplete = [rue, cp, ville].filter(Boolean).join(" ");
+
+      if (!lat || !lon) {
+        try {
+          const r = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(adresseComplete)}&limit=1`);
+          const d = await r.json();
+          const coords = d.features?.[0]?.geometry?.coordinates;
+          if (coords && coords.length === 2) { lon = coords[0]; lat = coords[1]; }
+        } catch {}
+      }
+      if (!lat || !lon) {
+        const fallback = CENTRES_DEPTS[dept] || [49.18, -0.37];
+        lat = fallback[0]; lon = fallback[1];
+      }
+
+      const siret = "CUSTOM-" + Date.now();
+      const scoreBase = Math.min(100, Math.max(25, calcPtsCoeurCafe(kg, chambres, categorie === "Hôtels") + 15));
+      const customData = {
+        siret, nom, nom_juridique: "Créé par " + utilisateurActif, categorie, dept, cp, ville,
+        adresse: adresseComplete, lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)),
+        kg_estimes: kg, nb_chambres: chambres, etoiles: 0, score: scoreBase, score_fs: 40,
+        tel: coord, site: "", dirigeant: resp, procedure: "", procedure_date: "", procedure_detail: "",
+        flags: {
+          terrasse_cc: false, hotel_resto: false, ouvert_7j: false, contrat_libre: false,
+          contrat_bloque: false, fresh_shake: false, est_chaine: false,
+          maitre_restaurateur: false, routier: false, michelin: false, gault_millau: false, routard: false
+        }
+      };
+
+      const docInit = {
+        estCustom: true, customData, statut, attribueA: utilisateurActif,
+        concurrent: conc, contactNom: resp, contactCoord: coord,
+        commentaires: [], dernierTs: Date.now()
+      };
+
+      await db.collection("prospects_data").doc(siret).set(docInit, { merge: true });
+      travailParSiret[siret] = docInit;
+      baseProspects.unshift(customData);
+      mapProspects.set(siret, customData);
+
+      enregistrerActivite(siret, nom, "Création", `Nouveau prospect ajouté (${cp} ${ville})`);
+      if (note) {
+        compilerCompteRenduDuJour(siret, { conc, kgVal: kg, resp, coord, txt: note, statut, isVocal: false });
+      }
+
+      fermerModalNewProspect();
+      appliquerFiltres();
+      showToast(`Prospect « ${nom} » créé !`, "ok");
+      ouvrirFicheProspect(siret);
+    } catch (e) {
+      console.error(e);
+      showToast("Erreur lors de la création : " + (e.message || e.code), "err");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
 </script>
 </body>
 </html>
