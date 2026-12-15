@@ -1940,6 +1940,20 @@ function distKm(lat1, lon1, lat2, lon2) {
     if (appDemarree) return;
     appDemarree = true;
     initMenusFiltres();
+
+    // Écoute dédiée et prioritaire du Quiz Formation (indépendante du chargement des JSON)
+    db.collection("prospects_data").doc("__CRM_QUIZ__").onSnapshot(doc => {
+      const d = doc.exists ? doc.data() : null;
+      quizQuestionsDb = Array.isArray(d?.questions) ? d.questions : [];
+      if (document.getElementById("sheetAdmin").classList.contains("open")) afficherListeQuizAdmin();
+      if (!quizDejaProposeSession) {
+        quizDejaProposeSession = true;
+        setTimeout(() => verifierAffichageQuizAuto(), 400);
+      }
+    }, err => {
+      console.error("Erreur lecture Quiz Firestore :", err);
+      showToast("Erreur lecture Quiz : " + (err.code || err.message), "err");
+    });
     afficherBandeauKPI();
     if (estPoleBretagne(utilisateurActif)) {
       map.setView([48.25, -2.05], 8);
@@ -1974,15 +1988,7 @@ function distKm(lat1, lon1, lat2, lon2) {
     db.collection("prospects_data").onSnapshot(snap => {
       snap.forEach(doc => {
         const d = doc.data();
-        if (doc.id === "__CRM_QUIZ__") {
-          quizQuestionsDb = Array.isArray(d?.questions) ? d.questions : [];
-          if (document.getElementById("sheetAdmin").classList.contains("open")) afficherListeQuizAdmin();
-          if (!quizDejaProposeSession) {
-            quizDejaProposeSession = true;
-            setTimeout(() => verifierAffichageQuizAuto(), 600);
-          }
-          return;
-        }
+        if (doc.id === "__CRM_QUIZ__") return;
         travailParSiret[doc.id] = d;
         if (d && d.estCustom && d.customData) {
           const cpObj = { ...d.customData, siret: doc.id };
@@ -3771,12 +3777,21 @@ function distKm(lat1, lon1, lat2, lon2) {
     document.querySelectorAll('input[name="admDept"]').forEach(cb => { cb.checked = cible.includes(cb.value); });
   }
 
-  function basculerOngletAdmin(tab) {
+  async function basculerOngletAdmin(tab) {
     document.getElementById("tabAdmUsers").classList.toggle("active", tab === "users");
     document.getElementById("tabAdmQuiz").classList.toggle("active", tab === "quiz");
     document.getElementById("admPaneUsers").style.display = tab === "users" ? "flex" : "none";
     document.getElementById("admPaneQuiz").style.display = tab === "quiz" ? "flex" : "none";
-    if (tab === "quiz") afficherListeQuizAdmin();
+    if (tab === "quiz") {
+      afficherListeQuizAdmin();
+      try {
+        const snap = await db.collection("prospects_data").doc("__CRM_QUIZ__").get();
+        if (snap.exists && Array.isArray(snap.data()?.questions)) {
+          quizQuestionsDb = snap.data().questions;
+          afficherListeQuizAdmin();
+        }
+      } catch (e) { console.warn("Relecture Quiz :", e); }
+    }
   }
 
   function resetFormAdmin() {
@@ -4281,8 +4296,9 @@ function distKm(lat1, lon1, lat2, lon2) {
   async function sauverQuizDb(nouvellesQuestions) {
     await db.collection("prospects_data").doc("__CRM_QUIZ__").set({
       questions: nouvellesQuestions,
-      updatedAt: Date.now()
-    }, { merge: true });
+      updatedAt: Date.now(),
+      updatedBy: utilisateurEmail || utilisateurActif
+    });
     quizQuestionsDb = nouvellesQuestions;
     afficherListeQuizAdmin();
   }
@@ -4330,9 +4346,10 @@ function distKm(lat1, lon1, lat2, lon2) {
       if (!valides.length) throw new Error("Aucune question valide trouvée");
       await sauverQuizDb([...valides, ...quizQuestionsDb]);
       document.getElementById("qzBulkJson").value = "";
-      showToast(`${valides.length} question(s) importée(s) !`, "ok");
+      showToast(`${valides.length} question(s) enregistrée(s) sur le serveur !`, "ok");
     } catch (e) {
-      showToast("Erreur JSON : " + e.message, "err");
+      console.error("Erreur import Quiz :", e);
+      showToast("Erreur sauvegarde Quiz : " + (e.code || e.message), "err");
     }
   }
 
