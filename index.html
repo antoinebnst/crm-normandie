@@ -645,6 +645,59 @@
       border-radius: 10px; padding: 10px 12px; font-size: 0.82rem; font-weight: 700;
       width: 100%; justify-content: space-between;
     }
+
+    /* ================= NOUVEAUX COMPOSANTS ERGONOMIE & QUIZ ================= */
+    .seg-tabs {
+      display: flex; background: var(--surface-alt); border: 1px solid var(--border);
+      padding: 3px; border-radius: 11px; gap: 4px; flex-shrink: 0;
+    }
+    .seg-tab {
+      flex: 1; background: transparent; color: var(--text-muted);
+      padding: 7px 10px; border-radius: 8px; font-size: 0.77rem; font-weight: 700;
+    }
+    .seg-tab.active {
+      background: var(--brand); color: #fff; box-shadow: 0 2px 6px rgba(92,15,22,0.18);
+    }
+    .todo-badge-cnt {
+      background: #dc2626; color: #fff; font-size: 0.66rem; font-weight: 800;
+      padding: 1px 6px; border-radius: 99px; margin-left: 4px;
+    }
+    .relance-badge {
+      font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .rel-late { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .rel-today { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+    .rel-soon { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .visit-card {
+      background: #fff; border: 1px solid var(--border); border-left: 3.5px solid var(--brand-accent);
+      border-radius: 12px; padding: 10px 11px; display: flex; flex-direction: column; gap: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+    .visit-header-band {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+    }
+    .todo-card {
+      background: #fff; border: 1px solid var(--border); border-left: 4px solid #d97706;
+      border-radius: 12px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px;
+      box-shadow: var(--shadow-sm);
+    }
+    .todo-card.is-late { border-left-color: #dc2626; background: #fffafb; }
+    .quiz-option {
+      width: 100%; text-align: left; justify-content: flex-start;
+      padding: 12px 14px; border-radius: 12px; font-size: 0.86rem; font-weight: 600;
+      background: var(--surface-alt); color: var(--text); border: 1.5px solid var(--border);
+      transition: all 0.15s ease;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--brand-accent); background: var(--brand-soft); }
+    .quiz-option.correct { background: #dcfce7 !important; border-color: #16a34a !important; color: #14532d !important; font-weight: 800; }
+    .quiz-option.wrong { background: #fee2e2 !important; border-color: #dc2626 !important; color: #991b1b !important; }
+    .tour-map-overlay {
+      display: none; position: fixed; inset: 0; z-index: 8200;
+      background: #fff; flex-direction: column;
+    }
+    .tour-map-overlay.open { display: flex; }
+    #tourMapCanvas { flex: 1; width: 100%; }
+    .m-tag-ca { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; font-weight: 800; }
   </style>
 </head>
 <body>
@@ -692,12 +745,19 @@
     <div class="sheet-handle"></div>
     <div class="sheet-header">
       <div>
-        <strong style="font-size:1.05rem;color:var(--brand);">Administration — Équipe & Accès</strong>
-        <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Ajoutez, modifiez, suspendez ou supprimez les participants directement ici</div>
+        <strong style="font-size:1.05rem;color:var(--brand);">Administration</strong>
+        <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Gestion globale des comptes & Quiz Formation</div>
       </div>
       <button type="button" class="sheet-close" onclick="fermerModalAdmin()">✕</button>
     </div>
+    <div style="padding:10px 18px 0;flex-shrink:0;">
+      <div class="seg-tabs">
+        <button type="button" id="tabAdmUsers" class="seg-tab active" onclick="basculerOngletAdmin('users')">Équipe & Accès</button>
+        <button type="button" id="tabAdmQuiz" class="seg-tab" onclick="basculerOngletAdmin('quiz')">Quiz Formation</button>
+      </div>
+    </div>
     <div class="sheet-body">
+      <div id="admPaneUsers" style="display:flex;flex-direction:column;gap:14px;">
       <div class="admin-form-box" id="adminFormBox">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong id="adminFormTitle" style="font-size:0.86rem;color:var(--brand);">+ Ajouter un participant</strong>
@@ -739,8 +799,11 @@
             <span style="font-size:0.74rem;font-weight:700;color:#3f3f46;">Départements rattachés</span>
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
               <button type="button" class="btn-ghost btn-sm" style="padding:3px 7px;font-size:0.68rem;" onclick="appliquerPresetDeptsAdmin('NORMANDIE')">Normandie (5)</button>
-              <button type="button" class="btn-ghost btn-sm" style="padding:3px 7px;font-size:0.68rem;" onclick="appliquerPresetDeptsAdmin('BRETAGNE')">BZH + 53 + 50</button>
-              <button type="button" class="btn-ghost btn-sm" style="padding:3px 7px;font-size:0.68rem;" onclick="appliquerPresetDeptsAdmin('TOUS')">Tous (9)</button>
+              <button type="button" class="btn-ghost btn-sm" style="padding:3px 7px;font-size:0.68rem;" onclick="appliquerPresetDeptsAdmin('BRETAGNE')">BZH/53 (4)</button>
+              <button type="button" class="btn-ghost btn-sm" style="padding:3px 7px;font-size:0.68rem;" onclick="appliquerPresetDeptsAdmin('HDF')">HDF (5)</button>
+              <button type="button" class="btn-ghost btn-sm" style="padding:3px 7px;font-size:0.68rem;" onclick="appliquerPresetDeptsAdmin('IDF')">IDF (8)</button>
+              <button type="button" class="btn-ghost btn-sm" style="padding:3px 7px;font-size:0.68rem;" onclick="appliquerPresetDeptsAdmin('EST')">Est (5)</button>
+              <button type="button" class="btn-ghost btn-sm" style="padding:3px 7px;font-size:0.68rem;" onclick="appliquerPresetDeptsAdmin('TOUS')">Tous (27)</button>
             </div>
           </div>
           <div class="filter-group-chips" id="admDeptsChecks"></div>
@@ -755,8 +818,117 @@
         </div>
         <div id="admUsersList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
+      </div>
+
+      <div id="admPaneQuiz" style="display:none;flex-direction:column;gap:14px;">
+        <div class="admin-form-box">
+          <strong style="font-size:0.86rem;color:var(--brand);">+ Ajouter une question au Quiz Formation</strong>
+          <label class="field-lbl">Question
+            <input type="text" id="qzQ" placeholder="Ex : Quelle est la différence principale entre Arabica et Robusta ?" />
+          </label>
+          <label class="field-lbl">Proposition A <input type="text" id="qzOpt0" placeholder="Réponse A" /></label>
+          <label class="field-lbl">Proposition B <input type="text" id="qzOpt1" placeholder="Réponse B" /></label>
+          <label class="field-lbl">Proposition C <input type="text" id="qzOpt2" placeholder="Réponse C" /></label>
+          <div class="form-grid-2">
+            <label class="field-lbl">Bonne réponse
+              <select id="qzGood">
+                <option value="0">Proposition A</option>
+                <option value="1">Proposition B</option>
+                <option value="2">Proposition C</option>
+              </select>
+            </label>
+            <label class="field-lbl">Thème (facultatif)
+              <input type="text" id="qzTheme" placeholder="Ex : Café, Machine, Gamme" />
+            </label>
+          </div>
+          <label class="field-lbl">Explication courte (affichée après réponse)
+            <input type="text" id="qzExp" placeholder="Ex : L'Arabica est plus aromatique et moins caféiné que le Robusta." />
+          </label>
+          <button type="button" class="btn-primary" style="width:100%;padding:10px;" onclick="ajouterQuestionQuizAdmin()">Ajouter la question</button>
+        </div>
+
+        <details class="admin-form-box" style="background:#fff;">
+          <summary style="cursor:pointer;font-weight:800;font-size:0.82rem;color:var(--brand);">Importer un lot de questions (depuis vos cours scannés)</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+            <span style="font-size:0.74rem;color:var(--text-muted);">Collez ici le bloc JSON généré par Gemini à partir de vos supports de formation :</span>
+            <textarea id="qzBulkJson" rows="4" style="font-family:monospace;font-size:0.74rem;padding:8px;border:1px solid var(--border);border-radius:8px;" placeholder='[{"q":"...","opts":["A","B","C"],"good":0,"exp":"..."}]'></textarea>
+            <button type="button" class="btn-green btn-sm" onclick="importerLotQuizAdmin()">Importer le lot</button>
+          </div>
+        </details>
+
+        <div>
+          <div class="detail-sec-title" style="margin-bottom:8px;">
+            <span>Questions actives (<span id="admQuizCount">0</span>)</span>
+            <button type="button" class="btn-ghost btn-sm" onclick="fermerModalAdmin();ouvrirQuizFormation(true)">Tester le Quiz</button>
+          </div>
+          <div id="admQuizList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
     </div>
   </div>
+</div>
+
+<!-- MODALE QUIZ FORMATION À L'OUVERTURE -->
+<div id="modalQuiz" class="sheet-backdrop" onclick="if(event.target===this) fermerModalQuiz()">
+  <div class="sheet-panel" style="max-width:460px;">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header" style="background:var(--brand-soft);">
+      <div>
+        <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--brand-accent);" id="quizThemeBadge">☕ Quiz Formation Folliet</div>
+        <strong style="font-size:1.02rem;color:var(--brand);">Question du jour</strong>
+      </div>
+      <button type="button" class="sheet-close" onclick="fermerModalQuiz()">✕</button>
+    </div>
+    <div class="sheet-body" id="quizBody"></div>
+    <div class="sheet-footer" id="quizFooter">
+      <button type="button" class="btn-ghost" style="flex:1;" onclick="fermerModalQuiz()">Passer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE EXPRESS "+ TOURNÉE" (CHOIX COMMERCIAL -> TOURNÉE OU CRÉATION À LA VOLÉE) -->
+<div id="modalAddToTour" class="sheet-backdrop" onclick="if(event.target===this) fermerModalAddToTour()">
+  <div class="sheet-panel" style="max-width:440px;">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <strong style="font-size:1rem;color:var(--brand);">Ajouter à une tournée</strong>
+        <div id="attProspectName" style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;"></div>
+      </div>
+      <button type="button" class="sheet-close" onclick="fermerModalAddToTour()">✕</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field-lbl">1. Choisir le commercial
+        <select id="attCommercial" onchange="majListeTourneesAddModal()"></select>
+      </label>
+      <div>
+        <div class="detail-sec-title" style="margin-bottom:7px;">2. Choisir la tournée</div>
+        <div id="attTourList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:7px;">
+        <span style="font-size:0.74rem;font-weight:700;color:#3f3f46;">Ou créer une nouvelle tournée pour ce commercial :</span>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="attNewTourNom" placeholder="Ex : Secteur Nord Mardi" style="flex:1;padding:9px 10px;border:1.5px solid #e4e4e7;border-radius:9px;font-size:0.83rem;font-family:inherit;" />
+          <button type="button" class="btn-primary" onclick="creerEtAjouterTourneeExpress()">+ Créer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CARTE DÉDIÉE VIERGE POUR VISUALISER UNE TOURNÉE -->
+<div id="tourMapOverlay" class="tour-map-overlay">
+  <div class="tour-mode-top">
+    <div style="min-width:0;">
+      <div style="font-size:0.72rem;opacity:0.8;font-weight:600;" id="tmapMeta">Carte de tournée</div>
+      <div style="font-size:1rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="tmapTitle">Tournée</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-shrink:0;">
+      <button type="button" class="btn-green btn-sm" onclick="ouvrirGoogleMaps()">GPS global</button>
+      <button type="button" style="background:rgba(255,255,255,0.18);color:#fff;padding:6px 12px;border-radius:9px;" onclick="fermerCarteTourneeDediee()">Fermer</button>
+    </div>
+  </div>
+  <div id="tourMapCanvas"></div>
 </div>
 
 <!-- FICHE PROSPECT COULISSANTE (BOTTOM-SHEET) -->
@@ -871,10 +1043,10 @@
         <div class="detail-sec-title" style="margin-bottom:7px;">Statuts commerciaux</div>
         <div class="filter-group-chips">
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="À contacter" onchange="onMultiChange()" />À contacter</label>
-          <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Repasser visiter" onchange="onMultiChange()" />Repasser visiter</label>
+          <label class="f-chip-label"><input type="checkbox" name="fStatut" value="À recontacter" onchange="onMultiChange()" />À recontacter</label>
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Échantillonné" onchange="onMultiChange()" />Échantillonné</label>
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Devis à faire" onchange="onMultiChange()" />Devis à faire</label>
-          <label class="f-chip-label"><input type="checkbox" name="fStatut" value="À relancer" onchange="onMultiChange()" />À relancer</label>
+          <label class="f-chip-label"><input type="checkbox" name="fStatut" value="À relancer suite à devis" onchange="onMultiChange()" />À relancer suite à devis</label>
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Très fidèle à la concurrence" onchange="onMultiChange()" />Très fidèle concurrence</label>
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Pas intéressant" onchange="onMultiChange()" />Pas intéressant</label>
           <label class="f-chip-label"><input type="checkbox" name="fStatut" value="Déjà client" onchange="onMultiChange()" />Déjà client</label>
@@ -1120,7 +1292,10 @@
         <button class="menu-item" onclick="allerSection('map')"><span>Carte Google Maps</span></button>
       </div>
       <div class="menu-row">
-        <button class="menu-item" onclick="allerSection('activity')"><span>Activité de l'équipe</span></button>
+        <button class="menu-item" onclick="allerSection('activity')"><span>Activité & À faire</span></button>
+      </div>
+      <div class="menu-row">
+        <button class="menu-item" onclick="fermerMenuBurger();ouvrirQuizFormation(true)"><span>☕ Quiz Formation</span></button>
       </div>
     </div>
 
@@ -1195,7 +1370,7 @@
     <button type="button" id="qpAutour" class="q-pill q-pill-blue" onclick="localiserMoi()">Autour de moi</button>
     <button type="button" id="qpGraals" class="q-pill" onclick="toggleQuickPreset('graals')">🏆 Graals 80+</button>
     <button type="button" id="qpHotels" class="q-pill" onclick="toggleQuickPreset('hotels30')">Hôtels &gt; 30 ch.</button>
-    <button type="button" id="qpRelancer" class="q-pill" onclick="toggleQuickPreset('relancer')">À relancer</button>
+    <button type="button" id="qpRelancer" class="q-pill" onclick="toggleQuickPreset('relancer')">À faire / Relances</button>
     <button type="button" id="qpNoRJ" class="q-pill" onclick="toggleQuickPreset('noRJ')">Sans RJ/LJ</button>
     <span class="stats-counter" id="statsBar">0 prospect</span>
   </div>
@@ -1206,19 +1381,8 @@
   <!-- VOLET 1 : LISTE -->
   <div class="panel-list mobile-active" id="panelProspects"></div>
 
-  <!-- VOLET 2 : CARTE -->
+  <!-- VOLET 2 : CARTE GÉNÉRALE (100% VIERGE DE TOURNÉES) -->
   <div class="map-container" id="mapContainer">
-    <div class="map-tour-banner" id="mapTourBanner">
-      <div style="font-size:0.8rem;line-height:1.25;">
-        <strong id="mapTourTitle">Tournée</strong><br/>
-        <span style="color:var(--text-muted);font-size:0.72rem;" id="mapTourInfo"></span>
-      </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;">
-        <button class="btn-ghost btn-sm" id="btnIsolerTournee" onclick="toggleIsolerTournee()">Isoler</button>
-        <button class="btn-ghost btn-sm" onclick="centrerSurTournee()">Centrer</button>
-        <button class="btn-green btn-sm" onclick="ouvrirGoogleMaps()">GPS</button>
-      </div>
-    </div>
     <button class="map-locate-btn" onclick="localiserMoi(true)">
       <svg class="icon-svg icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
       Ma position
@@ -1232,6 +1396,7 @@
       <h2 style="margin:0;font-size:0.98rem;font-weight:800;">Tournées</h2>
       <button class="btn-primary btn-sm" onclick="creerTournee()">+ Nouvelle</button>
     </div>
+    <div id="filtresTourneesComm" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
     <div class="tournee-box">
       <div style="display:flex;gap:6px;">
         <select id="selectTournee" style="flex:1;padding:8px;border-radius:9px;border:1.5px solid var(--border);font-size:0.82rem;font-family:inherit;background:#fff;" onchange="changerTournee()"></select>
@@ -1250,7 +1415,7 @@
         Démarrer la tournée (Mode Route)
       </button>
       <div style="display:flex;gap:6px;">
-        <button class="btn-ghost btn-sm" onclick="voirTourneeSurCarte(true)" style="flex:1;">Voir sur carte</button>
+        <button class="btn-ghost btn-sm" onclick="ouvrirCarteTourneeDediee()" style="flex:1;">🗺️ Carte tournée</button>
         <button class="btn-green btn-sm" onclick="ouvrirGoogleMaps()" style="flex:1;">GPS global</button>
       </div>
       <button id="btnMailTournee" class="btn-ghost btn-sm" onclick="envoyerMailTournee()" style="width:100%;">Envoyer par e-mail</button>
@@ -1258,11 +1423,15 @@
     <div id="listeEtapesTournee" style="flex:1;overflow-y:auto;"></div>
   </div>
 
-  <!-- VOLET 4 : ACTIVITÉ -->
+  <!-- VOLET 4 : ACTIVITÉ & ACTIONS À FAIRE -->
   <div class="panel-activity" id="panelActivity">
-    <h2 style="margin:0;font-size:0.98rem;font-weight:800;">Activité Équipe</h2>
+    <div class="seg-tabs">
+      <button type="button" id="tabActVisites" class="seg-tab active" onclick="basculerOngletActivite('visites')">Visites équipe</button>
+      <button type="button" id="tabActTodo" class="seg-tab" onclick="basculerOngletActivite('todo')">À faire <span id="todoCountBadge" class="todo-badge-cnt" style="display:none;">0</span></button>
+    </div>
     <div id="filtresActiviteEquipe" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
     <div id="fluxActiviteEquipe" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+    <div id="listeActionsAFaire" style="display:none;flex:1;overflow-y:auto;flex-direction:column;gap:8px;"></div>
   </div>
 </div>
 
@@ -1305,8 +1474,11 @@
   const ADMIN_EMAILS = ["antoine.bnst@gmail.com"];
   const OBJECTIF_PORTES_JOUR = 2.5;
   const DEPTS_NORMANDIE = ["14", "27", "50", "61", "76"];
-  const DEPTS_BRETAGNE = ["50", "22", "56", "35", "53"];
-  const TOUS_DEPTS_BASE = ["14", "27", "50", "61", "76", "22", "35", "53", "56"];
+  const DEPTS_BRETAGNE = ["22", "35", "53", "56"];
+  const DEPTS_HDF = ["02", "59", "60", "62", "80"];
+  const DEPTS_IDF = ["75", "77", "78", "91", "92", "93", "94", "95"];
+  const DEPTS_EST = ["54", "55", "57", "67", "68"];
+  const TOUS_DEPTS_BASE = [...DEPTS_NORMANDIE, ...DEPTS_BRETAGNE, ...DEPTS_HDF, ...DEPTS_IDF, ...DEPTS_EST];
 
   const UTILISATEURS_DEFAUT = {
     "antoine.bnst@gmail.com": {
@@ -1389,15 +1561,8 @@
     const pRef = getProfilParNom(nom) || (nom === utilisateurActif ? getProfilParEmail(utilisateurEmail) : null);
     const tousActifs = Object.values(getTousProfils()).filter(u => u.actif !== false);
 
-    // L'administrateur voit toute l'équipe active
-    if (pRef && (pRef.role === "admin" || ADMIN_EMAILS.includes((pRef.email || "").toLowerCase()))) {
-      const tous = tousActifs.map(u => u.nom);
-      if (nom && !tous.includes(nom)) tous.push(nom);
-      return Array.from(new Set(tous));
-    }
-
-    // Un responsable commercial voit ses commerciaux rattachés + lui-même
-    if (pRef && pRef.role === "responsable") {
+    // Double casquette scindée : Admin ET Responsable ne voient sur le terrain QUE leurs commerciaux personnellement rattachés + eux-mêmes
+    if (pRef && (pRef.role === "responsable" || pRef.role === "admin" || ADMIN_EMAILS.includes((pRef.email || "").toLowerCase()))) {
       const rattaches = getCommerciauxRattaches(pRef.email).map(u => u.nom);
       const res = [pRef.nom, ...rattaches];
       if (nom && !res.includes(nom)) res.push(nom);
@@ -1415,27 +1580,16 @@
     }
 
     // Fallback (comptes sans responsable rattaché)
-    const poleCible = pRef?.pole || (estPoleBretagne(nom) ? "BRETAGNE" : "NORMANDIE");
-    const membres = tousActifs.filter(u => (u.pole || "NORMANDIE") === poleCible).map(u => u.nom);
-    if (nom && !membres.includes(nom)) membres.push(nom);
-    return Array.from(new Set(membres));
+    const res = nom ? [nom] : [];
+    return Array.from(new Set(res));
   }
 
   function getDeptsUtilisateur(nom) {
     const p = getProfilParNom(nom) || (nom === utilisateurActif ? getProfilParEmail(utilisateurEmail) : null);
-    if (!p) return estAdmin(utilisateurEmail) ? TOUS_DEPTS_BASE : [];
+    if (!p) return estAdmin(utilisateurEmail) ? DEPTS_NORMANDIE : [];
 
-    // Admin : ses départements + tous ceux de ses équipes (ou tous les départements de la base)
-    if (p.role === "admin" || ADMIN_EMAILS.includes((p.email || "").toLowerCase())) {
-      const deptsSet = new Set(Array.isArray(p.depts) ? p.depts : []);
-      Object.values(getTousProfils()).forEach(u => {
-        if (u.actif !== false && Array.isArray(u.depts)) u.depts.forEach(d => deptsSet.add(d));
-      });
-      return deptsSet.size ? Array.from(deptsSet) : TOUS_DEPTS_BASE;
-    }
-
-    // Responsable commercial : hérite automatiquement de tous les départements de ses commerciaux rattachés + les siens
-    if (p.role === "responsable") {
+    // Admin et Responsable : héritent uniquement de leurs propres départements + ceux de leurs commerciaux rattachés
+    if (p.role === "responsable" || p.role === "admin" || ADMIN_EMAILS.includes((p.email || "").toLowerCase())) {
       const deptsSet = new Set(Array.isArray(p.depts) ? p.depts : []);
       getCommerciauxRattaches(p.email).forEach(c => {
         if (Array.isArray(c.depts)) c.depts.forEach(d => deptsSet.add(d));
@@ -1465,38 +1619,55 @@
   }
 
   const LIBELLES_DEPTS = {
-    "14": "14 - Calvados",
-    "27": "27 - Eure",
-    "50": "50 - Manche",
-    "61": "61 - Orne",
-    "76": "76 - Seine-Maritime",
-    "22": "22 - Côtes-d'Armor",
-    "35": "35 - Ille-et-Vilaine",
-    "53": "53 - Mayenne",
-    "56": "56 - Morbihan"
+    "14": "14 - Calvados", "27": "27 - Eure", "50": "50 - Manche", "61": "61 - Orne", "76": "76 - Seine-Maritime",
+    "22": "22 - Côtes-d'Armor", "35": "35 - Ille-et-Vilaine", "53": "53 - Mayenne", "56": "56 - Morbihan",
+    "02": "02 - Aisne", "59": "59 - Nord", "60": "60 - Oise", "62": "62 - Pas-de-Calais", "80": "80 - Somme",
+    "75": "75 - Paris", "77": "77 - Seine-et-Marne", "78": "78 - Yvelines", "91": "91 - Essonne",
+    "92": "92 - Hauts-de-Seine", "93": "93 - Seine-Saint-Denis", "94": "94 - Val-de-Marne", "95": "95 - Val-d'Oise",
+    "54": "54 - Meurthe-et-Moselle", "55": "55 - Meuse", "57": "57 - Moselle", "67": "67 - Bas-Rhin", "68": "68 - Haut-Rhin"
   };
 
   const STATUTS_DISPONIBLES = [
     "À contacter",
-    "Repasser visiter",
+    "À recontacter",
     "Échantillonné",
     "Devis à faire",
-    "À relancer",
+    "À relancer suite à devis",
     "Très fidèle à la concurrence",
     "Pas intéressant",
     "Déjà client"
   ];
 
+  const STATUTS_ACTIONS_TODO = ["À relancer suite à devis", "Devis à faire", "À recontacter"];
+
   const STATUT_CLASSES = {
     "À contacter": "st-a-contacter",
-    "Repasser visiter": "st-repasser",
+    "À recontacter": "st-repasser",
     "Échantillonné": "st-echantillonne",
     "Devis à faire": "st-devis",
-    "À relancer": "st-relancer",
+    "À relancer suite à devis": "st-relancer",
     "Très fidèle à la concurrence": "st-fidele",
     "Pas intéressant": "st-pas-int",
     "Déjà client": "st-client"
   };
+
+  function normaliserStatut(st) {
+    if (!st) return "";
+    if (st === "À relancer") return "À relancer suite à devis";
+    if (st === "Repasser visiter") return "À recontacter";
+    return st;
+  }
+
+  function normaliserListeStatuts(rawArr, rawSingle) {
+    let arr = Array.isArray(rawArr) ? rawArr.map(normaliserStatut).filter(Boolean) : [];
+    if (!arr.length && rawSingle) {
+      const s = normaliserStatut(rawSingle);
+      if (s) arr = [s];
+    }
+    arr = Array.from(new Set(arr));
+    if (arr.length > 1) arr = arr.filter(s => s !== "À contacter");
+    return arr.length ? arr : ["À contacter"];
+  }
 
   const GROUPES_CHAINES_JS = [
     "STARBUCKS", "COLUMBUS CAFE", "COSTA COFFEE",
@@ -1645,6 +1816,14 @@ function distKm(lat1, lon1, lat2, lon2) {
     return Math.max(1, nb);
   }
 
+  function estDejaClientSiret(siret) {
+    if (!siret) return false;
+    const s = travailParSiret[siret];
+    if (!s) return false;
+    const sts = normaliserListeStatuts(s.statuts, s.statut);
+    return sts.includes("Déjà client");
+  }
+
   function afficherBandeauKPI() {
     const bar = document.getElementById("kpiBar");
     if (!bar) return;
@@ -1655,7 +1834,9 @@ function distKm(lat1, lon1, lat2, lon2) {
 
     const portesParAuteur = {};
     activitesMois.forEach(a => {
-      if (a.type !== "Note" || !a.auteur || !a.siret || !a.ts) return;
+      if (a.type !== "Note" || a.horsPortes || !a.auteur || !a.siret || !a.ts) return;
+      // Prospection pure : ignorer les établissements "Déjà client"
+      if (estDejaClientSiret(a.siret)) return;
       const dt = new Date(a.ts);
       const jourCle = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
       if (!portesParAuteur[a.auteur]) portesParAuteur[a.auteur] = new Set();
@@ -1664,14 +1845,8 @@ function distKm(lat1, lon1, lat2, lon2) {
 
     const isResp = estResponsable(utilisateurActif);
     const pRef = getProfilParEmail(utilisateurEmail) || getProfilParNom(utilisateurActif);
-    let commerciauxEquipe = [];
-    if (estAdmin(utilisateurEmail)) {
-      commerciauxEquipe = Object.values(getTousProfils())
-        .filter(u => u.actif !== false && u.role === "commercial")
-        .map(u => u.nom);
-    } else if (pRef && pRef.role === "responsable") {
-      commerciauxEquipe = getCommerciauxRattaches(pRef.email).map(u => u.nom);
-    }
+    // Admin et Responsable ne voient QUE leurs commerciaux personnellement rattachés
+    const commerciauxEquipe = (isResp && pRef) ? getCommerciauxRattaches(pRef.email).map(u => u.nom) : [];
     const listeAuteurs = isResp
       ? [...commerciauxEquipe, ...(portesParAuteur[utilisateurActif]?.size || !commerciauxEquipe.length ? [utilisateurActif] : [])]
       : [utilisateurActif];
@@ -1786,28 +1961,29 @@ function distKm(lat1, lon1, lat2, lon2) {
       snap.forEach(doc => { utilisateursFirestore[doc.id.toLowerCase()] = doc.data(); });
       if (!appliquerProfilUtilisateurActif()) return;
       initMenusFiltres();
+      chargerDonneesProspectsPourDepts(getDeptsUtilisateur(utilisateurActif));
       afficherBandeauKPI();
       appliquerFiltres();
       rafraichirTournees();
       afficherFluxActivites();
+      afficherActionsAFaire();
       if (document.getElementById("sheetAdmin").classList.contains("open")) afficherListeAdminUsers();
     });
 
-    try {
-      const res = await fetch("./prospects.json?v=" + Date.now());
-      const data = await res.json();
-      const customDejaCharges = baseProspects.filter(x => String(x.siret || '').startsWith("CUSTOM-"));
-      baseProspects = [...customDejaCharges, ...(data.prospects || [])];
-      baseProspects.forEach(p => mapProspects.set(p.siret, p));
-      document.getElementById("badgeDateBase").textContent = `Base : ${data.updated_at || ''} (${baseProspects.length})`;
-      appliquerFiltres();
-    } catch (e) {
-      document.getElementById("badgeDateBase").textContent = "Erreur chargement prospects.json";
-    }
+    await chargerDonneesProspectsPourDepts(getDeptsUtilisateur(utilisateurActif));
 
     db.collection("prospects_data").onSnapshot(snap => {
       snap.forEach(doc => {
         const d = doc.data();
+        if (doc.id === "__CRM_QUIZ__") {
+          quizQuestionsDb = Array.isArray(d?.questions) ? d.questions : [];
+          if (document.getElementById("sheetAdmin").classList.contains("open")) afficherListeQuizAdmin();
+          if (!quizDejaProposeSession) {
+            quizDejaProposeSession = true;
+            setTimeout(() => verifierAffichageQuizAuto(), 600);
+          }
+          return;
+        }
         travailParSiret[doc.id] = d;
         if (d && d.estCustom && d.customData) {
           const cpObj = { ...d.customData, siret: doc.id };
@@ -1817,7 +1993,14 @@ function distKm(lat1, lon1, lat2, lon2) {
           mapProspects.set(doc.id, cpObj);
         }
       });
+      if (!quizDejaProposeSession) {
+        quizDejaProposeSession = true;
+        setTimeout(() => verifierAffichageQuizAuto(), 700);
+      }
+      afficherBandeauKPI();
       appliquerFiltres();
+      afficherFluxActivites();
+      afficherActionsAFaire();
       if (ficheOuverteSiret) afficherFicheProspect(ficheOuverteSiret, true);
       if (document.getElementById("tourModeOverlay").classList.contains("open")) afficherEtapeModeTournee();
     });
@@ -1844,6 +2027,61 @@ function distKm(lat1, lon1, lat2, lon2) {
       snap.forEach(doc => activitesMois.push({ id: doc.id, ...doc.data() }));
       afficherBandeauKPI();
     });
+  }
+
+  let deptsDejaCharges = new Set();
+  let fallbackProspectsCharge = false;
+
+  async function chargerDonneesProspectsPourDepts(depts) {
+    const cibles = (depts || []).filter(d => !deptsDejaCharges.has(d));
+    if (!cibles.length) return;
+    let chargesParDept = 0;
+    let dateBase = "";
+    const ts = Date.now();
+
+    await Promise.all(cibles.map(async d => {
+      try {
+        const res = await fetch(`./data/${d}.json?v=${ts}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.prospects)) {
+          deptsDejaCharges.add(d);
+          chargesParDept++;
+          if (data.updated_at) dateBase = data.updated_at;
+          data.prospects.forEach(p => {
+            if (!mapProspects.has(p.siret)) {
+              baseProspects.push(p);
+              mapProspects.set(p.siret, p);
+            }
+          });
+        }
+      } catch {}
+    }));
+
+    // Fallback transparent vers l'ancien prospects.json si data/<dept>.json pas encore généré
+    if (chargesParDept === 0 && !fallbackProspectsCharge) {
+      fallbackProspectsCharge = true;
+      try {
+        const res = await fetch("./prospects.json?v=" + ts);
+        if (res.ok) {
+          const data = await res.json();
+          dateBase = data.updated_at || "";
+          (data.prospects || []).forEach(p => {
+            if (!mapProspects.has(p.siret)) {
+              baseProspects.push(p);
+              mapProspects.set(p.siret, p);
+            }
+          });
+          cibles.forEach(d => deptsDejaCharges.add(d));
+        }
+      } catch {}
+    }
+
+    if (dateBase || baseProspects.length) {
+      document.getElementById("badgeDateBase").textContent = `Base : ${dateBase || 'Active'} (${baseProspects.length.toLocaleString('fr-FR')})`;
+      appliquerFiltres();
+      afficherActionsAFaire();
+    }
   }
 
   function initMenusFiltres() {
@@ -1885,8 +2123,11 @@ function distKm(lat1, lon1, lat2, lon2) {
     const procTerrain = s.flags?.statut_lj ? "LJ" : (s.flags?.statut_rj ? "RJ" : "");
     const attribDefaut = getCommercialParDefautPourDept(p.dept);
 
+    const statuts = normaliserListeStatuts(s.statuts, s.statut);
     return {
-      statut: s.statut || "À contacter",
+      statut: statuts[0],
+      statuts,
+      dateRelance: s.dateRelance || "",
       attribueA: s.attribueA || attribDefaut,
       dernierTs: s.dernierTs || 0,
       commentaires: Array.isArray(s.commentaires) ? s.commentaires : [],
@@ -2004,7 +2245,7 @@ function distKm(lat1, lon1, lat2, lon2) {
       const btn = document.getElementById("qpRelancer");
       const actif = btn.classList.toggle("active");
       document.querySelectorAll('input[name="fStatut"]').forEach(c => {
-        c.checked = actif && ["À relancer", "Devis à faire", "Repasser visiter"].includes(c.value);
+        c.checked = actif && STATUTS_ACTIONS_TODO.includes(c.value);
       });
     } else if (preset === "noRJ") {
       const cb = document.getElementById("chkMasquerRJ");
@@ -2078,7 +2319,7 @@ function distKm(lat1, lon1, lat2, lon2) {
       if (quickGraalsOnly && score < 80) return false;
       if (noteR.length && !noteR.some(r => r==="80+" ? score>=80 : r==="65-79" ? (score>=65 && score<80) : r==="45-64" ? (score>=45 && score<65) : score<45)) return false;
       if (masquerRJ && (t.procedureActive === "RJ" || t.procedureActive === "LJ")) return false;
-      if (masquerClients && t.statut === "Déjà client") return false;
+      if (masquerClients && t.statuts.includes("Déjà client")) return false;
       if (reqFS && !t.flags.fresh_shake) return false;
       if (typeIndep === "INDEP" && t.flags.est_chaine) return false;
       if (typeIndep === "CHAINE" && !t.flags.est_chaine) return false;
@@ -2088,7 +2329,7 @@ function distKm(lat1, lon1, lat2, lon2) {
       if (cp && !(p.cp || "").startsWith(cp)) return false;
       const catNorm = p.categorie === "EHPAD privé ou Clinique" ? "EHPAD / Hôpital / Clinique" : p.categorie;
       if (cats.length && !cats.includes(catNorm)) return false;
-      if (statuts.length && !statuts.includes(t.statut)) return false;
+      if (statuts.length && !statuts.some(st => t.statuts.includes(st))) return false;
       if (kgR.length && !kgR.some(r => r==="0-99"?kg<100 : r==="100-299"?(kg>=100&&kg<300) : r==="300-499"?(kg>=300&&kg<500) : kg>=500)) return false;
       if (chR.length && (!ch || !chR.some(r => r==="1-29"?ch<30 : r==="30-59"?(ch>=30&&ch<60) : r==="60-99"?(ch>=60&&ch<100) : ch>=100))) return false;
       if (reqTer && !t.flags.terrasse_cc) return false;
@@ -2160,9 +2401,10 @@ function distKm(lat1, lon1, lat2, lon2) {
             <span class="p-score ${clsPot}">${score >= 80 ? '🏆 ' : ''}${score}</span>
           </div>
           <div class="p-card-metrics">
-            <span class="m-tag m-tag-vol">~${kg} kg/an</span>
+            <span class="m-tag ${p.kg_source === 'CA' ? 'm-tag-ca' : 'm-tag-vol'}">${p.kg_source === 'CA' ? `~${kg} kg (CA)` : `Est. ~${kg} kg`}</span>
             ${p.categorie === "Hôtels" && (ch || etoiles) ? `<span class="m-tag m-tag-hotel">${ch ? ch + ' ch.' : ''}${ch && etoiles ? ' • ' : ''}${etoiles ? etoiles + '★' : ''}</span>` : ''}
-            ${t.statut !== "À contacter" ? `<span class="m-tag m-tag-statut ${stCls}">${t.statut}</span>` : ''}
+            ${t.statuts.filter(st => st !== "À contacter").map(st => `<span class="m-tag m-tag-statut ${STATUT_CLASSES[st] || 'st-a-contacter'}">${st}</span>`).join('')}
+            ${t.dateRelance ? renderBadgeRelance(t.dateRelance) : ''}
             ${t.concurrent ? `<span class="m-tag m-tag-conc">${t.concurrent}</span>` : ''}
             ${t.flags.fresh_shake && campagneActive === "FRESH_SHAKE" ? `<span class="m-tag m-tag-fs">Fresh & Shake</span>` : ''}
             ${t.commentaires.length ? `<span class="m-tag">${t.commentaires.length} note${t.commentaires.length > 1 ? 's' : ''}</span>` : ''}
@@ -2171,7 +2413,7 @@ function distKm(lat1, lon1, lat2, lon2) {
             <a class="act-gps" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank">
               <svg class="icon-svg icon-sm" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg> Y aller
             </a>
-            <button type="button" class="act-tour ${dansT ? 'in-tour' : ''}" onclick="basculerDansTournee('${p.siret}')">
+            <button type="button" class="act-tour ${dansT ? 'in-tour' : ''}" onclick="ouvrirModalAddToTour('${p.siret}')">
               ${dansT ? '✓ Tournée' : '+ Tournée'}
             </button>
             ${telDispo ? `<a class="act-call" href="tel:${telDispo}" title="Appeler"><svg class="icon-svg icon-sm" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>` : ''}
@@ -2184,12 +2426,32 @@ function distKm(lat1, lon1, lat2, lon2) {
   // --- FICHE PROSPECT ---
   function ouvrirFicheProspect(siret) {
     ficheOuverteSiret = siret;
+    ficheOngletActif = "visite";
+    editComIdx = -1;
     afficherFicheProspect(siret, false);
     document.getElementById("sheetProspect").classList.add("open");
   }
   function fermerFicheProspect() {
     ficheOuverteSiret = "";
     document.getElementById("sheetProspect").classList.remove("open");
+  }
+
+  let ficheOngletActif = "visite";
+  let editComIdx = -1;
+
+  function renderBadgeRelance(dateStr) {
+    if (!dateStr) return "";
+    const today = getJourCle(new Date());
+    const [y, m, d] = dateStr.split("-");
+    const fr = d && m ? `${d}/${m}` : dateStr;
+    if (dateStr < today) return `<span class="relance-badge rel-late">⏰ Retard ${fr}</span>`;
+    if (dateStr === today) return `<span class="relance-badge rel-today">📅 Auj. ${fr}</span>`;
+    return `<span class="relance-badge rel-soon">📅 ${fr}</span>`;
+  }
+
+  function basculerOngletFiche(tab) {
+    ficheOngletActif = tab;
+    if (ficheOuverteSiret) afficherFicheProspect(ficheOuverteSiret, false);
   }
 
   function afficherFicheProspect(siret, garderScroll = false) {
@@ -2207,17 +2469,41 @@ function distKm(lat1, lon1, lat2, lon2) {
     const badgeProc = proc === "LJ" ? `<span class="badge-proc badge-lj">LIQUIDATION</span>` : (proc === "RJ" ? `<span class="badge-proc badge-rj">REDRESSEMENT</span>` : "");
     const siretAffiche = String(p.siret || '').match(/^\d{14}$/) ? `SIRET : ${p.siret}` : `Réf. : ${p.siret}`;
     const nomsEquipe = Array.from(new Set([...getMembresPole(utilisateurActif), ...(t.attribueA ? [t.attribueA] : [])]));
-    const dansT = (tournees[tourneeActiveId]?.etapes || []).includes(p.siret);
+    const estDansUneTournee = Object.values(tournees).some(tr => (tr.etapes || []).includes(p.siret));
     const telDispo = t.contactCoord && /[\d]{6,}/.test(t.contactCoord.replace(/\D/g,'')) ? t.contactCoord.replace(/[^\d+]/g,'') : (p.tel || "");
+    const estClient = t.statuts.includes("Déjà client");
 
     document.getElementById("spTitle").innerHTML = `${badgeProc}<span>${nomAffiche}</span>`;
-    document.getElementById("spSub").innerHTML = `${p.adresse || (p.cp + ' ' + p.ville)}${sousTitreJur && sousTitreJur.toUpperCase() !== nomAffiche.toUpperCase() ? ` • <em>${sousTitreJur}</em>` : ''}<br/><span style="font-family:monospace;font-size:0.71rem;">${siretAffiche}</span>`;
+    document.getElementById("spSub").innerHTML = `${p.adresse || (p.cp + ' ' + p.ville)}${sousTitreJur && sousTitreJur.toUpperCase() !== nomAffiche.toUpperCase() ? ` • <em>${sousTitreJur}</em>` : ''}<br/><span style="font-family:monospace;font-size:0.71rem;">${siretAffiche}${p.ca_public ? ` • CA public : ${(p.ca_public/1000).toFixed(0)} k€` : ''}</span>`;
     const spScore = document.getElementById("spScore");
     spScore.className = `p-score ${clsPot}`;
     spScore.textContent = `${score}/100`;
 
     const body = document.getElementById("spBody");
     const prevScroll = garderScroll ? body.scrollTop : 0;
+
+    const comsHtml = t.commentaires.length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+      ${t.commentaires.map((c, idx) => {
+        const peutEditer = c.auteur === utilisateurActif || estResponsable(utilisateurActif);
+        const enEdition = editComIdx === idx;
+        return `<div class="comment-item">
+          <div class="comment-meta" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span>${c.date} • ${c.auteur}</span>
+            <span style="display:inline-flex;gap:4px;">
+              ${peutEditer && !enEdition ? `<button type="button" class="btn-ghost btn-sm" style="padding:2px 7px;font-size:0.68rem;" onclick="demarrerEditionCom(${idx})" title="Modifier le texte (date conservée)">✏️</button>` : ''}
+              ${estResponsable(utilisateurActif) ? `<button type="button" class="btn-danger-soft btn-sm" style="padding:2px 7px;font-size:0.68rem;" onclick="supprimerRapportProspect('${p.siret}', ${idx})" title="Supprimer ce rapport">✕</button>` : ''}
+            </span>
+          </div>
+          ${enEdition ? `
+            <textarea id="edit-com-txt-${idx}" rows="3" style="width:100%;margin-top:4px;padding:7px;border:1.5px solid var(--brand-accent);border-radius:8px;font-family:inherit;font-size:0.8rem;">${(c.texte || '').replace(/</g,'&lt;')}</textarea>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button type="button" class="btn-green btn-sm" style="flex:1;" onclick="sauverModificationCom('${p.siret}', ${idx})">Enregistrer (date figée)</button>
+              <button type="button" class="btn-ghost btn-sm" onclick="annulerEditionCom()">Annuler</button>
+            </div>
+          ` : `<div>${c.texte}</div>`}
+        </div>`;
+      }).join('')}
+    </div>` : '';
 
     body.innerHTML = `
       ${proc ? `<div style="background:#fee2e2;border:1px solid #f87171;color:#991b1b;border-radius:11px;padding:10px 12px;font-size:0.79rem;font-weight:700;">
@@ -2228,96 +2514,106 @@ function distKm(lat1, lon1, lat2, lon2) {
         <a class="act-gps" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank">GPS</a>
         <a style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;" href="${urlGoogleMapsFiche(p)}" target="_blank">Google Maps</a>
         <button type="button" class="btn-ghost" onclick="fermerFicheProspect();zoomerProspect('${p.siret}')">Situer</button>
-        <button type="button" class="act-tour ${dansT ? 'in-tour' : ''}" onclick="basculerDansTournee('${p.siret}')">${dansT ? '✓ Tournée' : '+ Tournée'}</button>
+        <button type="button" class="act-tour ${estDansUneTournee ? 'in-tour' : ''}" onclick="ouvrirModalAddToTour('${p.siret}')">${estDansUneTournee ? '✓ Tournée' : '+ Tournée'}</button>
         ${telDispo ? `<a style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;" href="tel:${telDispo}">Appeler</a>` : ''}
         ${p.site ? `<a style="background:var(--surface-alt);color:var(--text);border:1px solid var(--border);" href="${p.site.startsWith('http')?p.site:'https://'+p.site}" target="_blank">Site web</a>` : ''}
       </div>
 
-      <div class="detail-section">
-        <div class="detail-sec-title">Statut commercial</div>
-        <div class="statut-pills-grid">
-          ${STATUTS_DISPONIBLES.map(s => `<button type="button" class="statut-pill-btn ${t.statut===s?'selected':''}" onclick="majStatut('${p.siret}','${s.replace(/'/g,"\\'")}')">${s}</button>`).join('')}
-        </div>
+      <div class="seg-tabs">
+        <button type="button" class="seg-tab ${ficheOngletActif==='visite'?'active':''}" onclick="basculerOngletFiche('visite')">Visite & Actions</button>
+        <button type="button" class="seg-tab ${ficheOngletActif==='infos'?'active':''}" onclick="basculerOngletFiche('infos')">Infos, Façade & Qualif</button>
       </div>
 
-      <div class="detail-section" style="background:#fffbeb;border-color:#fde68a;">
-        <div class="detail-sec-title" style="color:#92400e;">
-          <span>Compte-rendu de visite</span>
-          <button type="button" class="btn-primary btn-sm" onclick="ouvrirModalVocal('${p.siret}')">Dicter</button>
+      ${ficheOngletActif === 'visite' ? `
+        <div class="detail-section">
+          <div class="detail-sec-title">
+            <span>Statuts commerciaux (choix multiple)</span>
+            <span style="font-size:0.68rem;font-weight:600;text-transform:none;">${t.statuts.length} actif${t.statuts.length > 1 ? 's' : ''}</span>
+          </div>
+          <div class="statut-pills-grid">
+            ${STATUTS_DISPONIBLES.map(s => `<button type="button" class="statut-pill-btn ${t.statuts.includes(s)?'selected':''}" onclick="toggleStatut('${p.siret}','${s.replace(/'/g,"\'")}')">${t.statuts.includes(s)?'✓ ':''}${s}</button>`).join('')}
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-end;margin-top:6px;padding-top:8px;border-top:1px dashed var(--border);flex-wrap:wrap;">
+            <label class="field-lbl" style="flex:1;min-width:140px;">Date de relance / revisite
+              <input type="date" id="relance-date-${p.siret}" value="${t.dateRelance || ''}" onchange="majDateRelance('${p.siret}', this.value)" />
+            </label>
+            <button type="button" class="btn-blue btn-sm" style="height:38px;white-space:nowrap;" onclick="exporterOutlookICS('${p.siret}')">📅 Ajouter à Outlook</button>
+          </div>
         </div>
-        <div class="form-grid-2">
-          <label class="field-lbl">Concurrent en place
-            <select id="vis-conc-${p.siret}">
-              <option value="">Non précisé</option>
-              ${CONCURRENTS_LISTE.map(c => `<option value="${c}" ${t.concurrent===c?'selected':''}>${c}</option>`).join('')}
-            </select>
+
+        <div class="detail-section" style="background:#fffbeb;border-color:#fde68a;">
+          <div class="detail-sec-title" style="color:#92400e;">
+            <span>Compte-rendu de visite</span>
+            <button type="button" class="btn-primary btn-sm" onclick="ouvrirModalVocal('${p.siret}')">🎙️ Dicter</button>
+          </div>
+          <div class="form-grid-2">
+            <label class="field-lbl">Concurrent en place
+              <select id="vis-conc-${p.siret}">
+                <option value="">Non précisé</option>
+                ${CONCURRENTS_LISTE.map(c => `<option value="${c}" ${t.concurrent===c?'selected':''}>${c}</option>`).join('')}
+              </select>
+            </label>
+            <label class="field-lbl">Volume café (kg/an)<input type="number" id="vis-kg-${p.siret}" value="${kg}" /></label>
+            <label class="field-lbl">Responsable<input type="text" id="vis-resp-${p.siret}" value="${(t.contactNom||'').replace(/"/g,'&quot;')}" placeholder="Nom du gérant" /></label>
+            <label class="field-lbl">Tél ou E-mail<input type="text" id="vis-coord-${p.siret}" value="${(t.contactCoord||'').replace(/"/g,'&quot;')}" placeholder="06… ou mail@…" /></label>
+          </div>
+          <label class="field-lbl">Commentaire (${utilisateurActif})
+            <textarea id="com-${p.siret}" rows="2" placeholder="Saisir un compte-rendu de visite…"></textarea>
           </label>
-          <label class="field-lbl">Volume café (kg/an)<input type="number" id="vis-kg-${p.siret}" value="${kg}" /></label>
-          <label class="field-lbl">Responsable<input type="text" id="vis-resp-${p.siret}" value="${(t.contactNom||'').replace(/"/g,'&quot;')}" placeholder="Nom du gérant" /></label>
-          <label class="field-lbl">Tél ou E-mail<input type="text" id="vis-coord-${p.siret}" value="${(t.contactCoord||'').replace(/"/g,'&quot;')}" placeholder="06… ou mail@…" /></label>
+          <button type="button" class="btn-green" style="width:100%;padding:11px;" onclick="ajouterCom('${p.siret}')">
+            ${estClient ? "Enregistrer la note (Déjà client — hors compteur portes)" : "Enregistrer la visite (+1 porte)"}
+          </button>
+          ${comsHtml}
         </div>
-        <label class="field-lbl">Commentaire (${utilisateurActif})
-          <textarea id="com-${p.siret}" rows="2" placeholder="Saisir un compte-rendu de visite…"></textarea>
-        </label>
-        <button type="button" class="btn-green" style="width:100%;padding:11px;" onclick="ajouterCom('${p.siret}')">Enregistrer la visite (+1 porte)</button>
-        ${t.commentaires.length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
-          ${t.commentaires.map((c, idx) => `<div class="comment-item">
-            <div class="comment-meta" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <span>${c.date} • ${c.auteur}</span>
-              ${estResponsable(utilisateurActif) ? `<button type="button" class="btn-danger-soft btn-sm" style="padding:2px 7px;font-size:0.68rem;" onclick="supprimerRapportProspect('${p.siret}', ${idx})" title="Supprimer ce rapport">✕</button>` : ''}
-            </div>
-            <div>${c.texte}</div>
-          </div>`).join('')}
-        </div>` : ''}
-      </div>
+      ` : `
+        <div class="photo-box" id="photo-${p.siret}"><div style="padding:12px;font-size:0.78rem;color:var(--text-muted);">Chargement photo façade…</div></div>
 
-      <div class="photo-box" id="photo-${p.siret}"><div style="padding:12px;font-size:0.78rem;color:var(--text-muted);">Chargement photo façade…</div></div>
-
-      <div class="detail-section">
-        <div class="detail-sec-title">Informations & Correction terrain</div>
-        <label class="field-lbl">Nom commercial (Google Maps)
-          <input type="text" value="${nomAffiche.replace(/"/g,'&quot;')}" onchange="majNomCommercial('${p.siret}', this.value)" />
-        </label>
-        <div class="form-grid-2">
-          <label class="field-lbl">Commercial attribué
-            <select onchange="majAttribution('${p.siret}', this.value)">
-              <option value="">Non attribué</option>
-              ${nomsEquipe.map(n => `<option value="${n}" ${t.attribueA===n?'selected':''}>${n}</option>`).join('')}
-            </select>
+        <div class="detail-section">
+          <div class="detail-sec-title">Informations & Correction terrain</div>
+          <label class="field-lbl">Nom commercial (Google Maps)
+            <input type="text" value="${nomAffiche.replace(/"/g,'&quot;')}" onchange="majNomCommercial('${p.siret}', this.value)" />
           </label>
-          <label class="field-lbl">Volume estimé (kg/an)<input type="number" value="${kg}" onchange="majKg('${p.siret}', this.value)" /></label>
-          ${p.categorie === "Hôtels" ? `
-          <label class="field-lbl">Étoiles
-            <select onchange="majEtoiles('${p.siret}', this.value)">
-              <option value="0" ${!etoiles?'selected':''}>Non renseigné</option>
-              ${[1,2,3,4,5].map(n => `<option value="${n}" ${etoiles===n?'selected':''}>${'★'.repeat(n)} (${n}★)</option>`).join('')}
-            </select>
-          </label>
-          <label class="field-lbl">Chambres<input type="number" value="${ch || 0}" onchange="majChambres('${p.siret}', this.value)" /></label>` : ''}
+          <div class="form-grid-2">
+            <label class="field-lbl">Commercial attribué
+              <select onchange="majAttribution('${p.siret}', this.value)">
+                <option value="">Non attribué</option>
+                ${nomsEquipe.map(n => `<option value="${n}" ${t.attribueA===n?'selected':''}>${n}</option>`).join('')}
+              </select>
+            </label>
+            <label class="field-lbl">Volume estimé (kg/an)<input type="number" value="${kg}" onchange="majKg('${p.siret}', this.value)" /></label>
+            ${p.categorie === "Hôtels" ? `
+            <label class="field-lbl">Étoiles
+              <select onchange="majEtoiles('${p.siret}', this.value)">
+                <option value="0" ${!etoiles?'selected':''}>Non renseigné</option>
+                ${[1,2,3,4,5].map(n => `<option value="${n}" ${etoiles===n?'selected':''}>${'★'.repeat(n)} (${n}★)</option>`).join('')}
+              </select>
+            </label>
+            <label class="field-lbl">Chambres<input type="number" value="${ch || 0}" onchange="majChambres('${p.siret}', this.value)" /></label>` : ''}
+          </div>
         </div>
-      </div>
 
-      <div class="detail-section">
-        <div class="detail-sec-title">Qualification, Labels & Alertes</div>
-        <div class="check-grid">
-          <label><input type="checkbox" ${t.flags.contrat_libre?'checked':''} onchange="majFlag('${p.siret}','contrat_libre',this.checked)" />Libre contrat (+15)</label>
-          <label><input type="checkbox" ${t.flags.contrat_bloque?'checked':''} onchange="majFlag('${p.siret}','contrat_bloque',this.checked)" />Sous contrat (-30)</label>
-          <label><input type="checkbox" ${t.flags.fresh_shake?'checked':''} onchange="majFlag('${p.siret}','fresh_shake',this.checked)" />Fresh & Shake</label>
-          <label><input type="checkbox" ${t.flags.terrasse_cc?'checked':''} onchange="majFlag('${p.siret}','terrasse_cc',this.checked)" />Terrasse / C. Cial</label>
-          <label><input type="checkbox" ${t.flags.est_chaine?'checked':''} onchange="majFlag('${p.siret}','est_chaine',this.checked)" />Chaîne / Groupe</label>
-          <label><input type="checkbox" ${t.flags.maitre_restaurateur?'checked':''} onchange="majFlag('${p.siret}','maitre_restaurateur',this.checked)" />Maître Restaurateur</label>
-          <label><input type="checkbox" ${t.flags.routier?'checked':''} onchange="majFlag('${p.siret}','routier',this.checked)" />Relais / Routier</label>
-          <label><input type="checkbox" ${t.flags.michelin?'checked':''} onchange="majFlag('${p.siret}','michelin',this.checked)" />Michelin / Bib</label>
-          <label><input type="checkbox" ${t.flags.gault_millau?'checked':''} onchange="majFlag('${p.siret}','gault_millau',this.checked)" />Gault & Millau</label>
-          <label><input type="checkbox" ${t.flags.routard?'checked':''} onchange="majFlag('${p.siret}','routard',this.checked)" />Guide du Routard</label>
-          <label style="color:#dc2626;font-weight:700;"><input type="checkbox" ${t.flags.statut_rj?'checked':''} onchange="majFlag('${p.siret}','statut_rj',this.checked)" />En RJ (-50)</label>
-          <label style="color:#991b1b;font-weight:700;"><input type="checkbox" ${t.flags.statut_lj?'checked':''} onchange="majFlag('${p.siret}','statut_lj',this.checked)" />En LJ (-50)</label>
+        <div class="detail-section">
+          <div class="detail-sec-title">Qualification, Labels & Alertes</div>
+          <div class="check-grid">
+            <label><input type="checkbox" ${t.flags.contrat_libre?'checked':''} onchange="majFlag('${p.siret}','contrat_libre',this.checked)" />Libre contrat (+15)</label>
+            <label><input type="checkbox" ${t.flags.contrat_bloque?'checked':''} onchange="majFlag('${p.siret}','contrat_bloque',this.checked)" />Sous contrat (-30)</label>
+            <label><input type="checkbox" ${t.flags.fresh_shake?'checked':''} onchange="majFlag('${p.siret}','fresh_shake',this.checked)" />Fresh & Shake</label>
+            <label><input type="checkbox" ${t.flags.terrasse_cc?'checked':''} onchange="majFlag('${p.siret}','terrasse_cc',this.checked)" />Terrasse / C. Cial</label>
+            <label><input type="checkbox" ${t.flags.est_chaine?'checked':''} onchange="majFlag('${p.siret}','est_chaine',this.checked)" />Chaîne / Groupe</label>
+            <label><input type="checkbox" ${t.flags.maitre_restaurateur?'checked':''} onchange="majFlag('${p.siret}','maitre_restaurateur',this.checked)" />Maître Restaurateur</label>
+            <label><input type="checkbox" ${t.flags.routier?'checked':''} onchange="majFlag('${p.siret}','routier',this.checked)" />Relais / Routier</label>
+            <label><input type="checkbox" ${t.flags.michelin?'checked':''} onchange="majFlag('${p.siret}','michelin',this.checked)" />Michelin / Bib</label>
+            <label><input type="checkbox" ${t.flags.gault_millau?'checked':''} onchange="majFlag('${p.siret}','gault_millau',this.checked)" />Gault & Millau</label>
+            <label><input type="checkbox" ${t.flags.routard?'checked':''} onchange="majFlag('${p.siret}','routard',this.checked)" />Guide du Routard</label>
+            <label style="color:#dc2626;font-weight:700;"><input type="checkbox" ${t.flags.statut_rj?'checked':''} onchange="majFlag('${p.siret}','statut_rj',this.checked)" />En RJ (-50)</label>
+            <label style="color:#991b1b;font-weight:700;"><input type="checkbox" ${t.flags.statut_lj?'checked':''} onchange="majFlag('${p.siret}','statut_lj',this.checked)" />En LJ (-50)</label>
+          </div>
         </div>
-      </div>
+      `}
     `;
 
     body.scrollTop = prevScroll;
-    chargerPhoto(p);
+    if (ficheOngletActif === "infos") chargerPhoto(p);
   }
 
   async function chargerPhoto(p) {
@@ -2336,11 +2632,118 @@ function distKm(lat1, lon1, lat2, lon2) {
       : `<a href="${svUrl}" target="_blank">Voir la façade sur Google Street View →</a>`;
   }
 
-  function majStatut(siret, statut) {
-    const p = mapProspects.get(siret), t = getTravail(p);
-    sauvegarderProspect(siret, { statut, attribueA: t.attribueA || utilisateurActif });
-    enregistrerActivite(siret, getNomAffiche(p, t), "Statut", `Passé en « ${statut} »`);
-    showToast(`Statut : ${statut}`, "ok");
+  function toggleStatut(siret, statut) {
+    const p = mapProspects.get(siret);
+    if (!p) return;
+    const t = getTravail(p);
+    let statuts = [...t.statuts];
+    if (statut === "À contacter") {
+      statuts = ["À contacter"];
+    } else if (statuts.includes(statut)) {
+      statuts = statuts.filter(s => s !== statut);
+      if (!statuts.length) statuts = ["À contacter"];
+    } else {
+      statuts = statuts.filter(s => s !== "À contacter");
+      statuts.push(statut);
+    }
+    sauvegarderProspect(siret, {
+      statuts,
+      statut: statuts[0],
+      attribueA: t.attribueA || utilisateurActif
+    });
+    afficherBandeauKPI();
+    afficherActionsAFaire();
+    showToast(statuts.includes(statut) ? `Statut activé : ${statut}` : `Statut retiré : ${statut}`, "ok");
+  }
+
+  function majDateRelance(siret, dateVal) {
+    sauvegarderProspect(siret, { dateRelance: dateVal || "" });
+    afficherActionsAFaire();
+    showToast(dateVal ? `Relance fixée au ${dateVal.split("-").reverse().join("/")}` : "Date de relance retirée", "ok");
+  }
+
+  function exporterOutlookICS(siret) {
+    const p = mapProspects.get(siret);
+    if (!p) return;
+    const t = getTravail(p);
+    const nom = getNomAffiche(p, t);
+    const dateStr = t.dateRelance || getJourCle(new Date(Date.now() + 86400000));
+    const ymd = dateStr.replace(/-/g, "");
+    const uid = `folliet-${siret}-${ymd}@cafes-folliet.com`;
+    const nowUtc = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const derniereNote = t.commentaires[0]?.texte || "";
+    const desc = [
+      `Statut(s) : ${t.statuts.join(", ")}`,
+      `Volume café : ~${t.kgOverride ?? p.kg_estimes} kg/an`,
+      t.contactNom ? `Contact : ${t.contactNom}` : "",
+      t.contactCoord ? `Coord : ${t.contactCoord}` : "",
+      derniereNote ? `Dernière note : ${derniereNote}` : ""
+    ].filter(Boolean).join("\n").replace(/\n/g, "\\n");
+    const lieu = (p.adresse || `${p.cp} ${p.ville}`).replace(/,/g, "\\,");
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Cafes Folliet//CRM Terrain//FR",
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      `DTSTAMP:${nowUtc}`,
+      `DTSTART:${ymd}T090000`,
+      `DTEND:${ymd}T093000`,
+      `SUMMARY:Relance Folliet - ${nom}`,
+      `LOCATION:${lieu}`,
+      `DESCRIPTION:${desc}`,
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    a.download = `relance_${normaliserRecherche(nom).replace(/[^a-z0-9]+/g, "_").slice(0, 30)}.ics`;
+    a.click();
+    showToast("Rendez-vous Outlook (.ics) téléchargé", "ok");
+  }
+
+  function demarrerEditionCom(idx) {
+    editComIdx = idx;
+    if (ficheOuverteSiret) afficherFicheProspect(ficheOuverteSiret, true);
+  }
+
+  function annulerEditionCom() {
+    editComIdx = -1;
+    if (ficheOuverteSiret) afficherFicheProspect(ficheOuverteSiret, true);
+  }
+
+  async function sauverModificationCom(siret, idx) {
+    const p = mapProspects.get(siret);
+    if (!p) return;
+    const t = getTravail(p);
+    const cible = t.commentaires[idx];
+    if (!cible) return;
+    const newTxt = (document.getElementById("edit-com-txt-" + idx)?.value || "").trim();
+    if (!newTxt) return showToast("Le commentaire ne peut pas être vide", "err");
+
+    const ancienTxt = cible.texte;
+    const nouveauxComs = t.commentaires.map((c, i) =>
+      i === idx ? { ...c, texte: newTxt } : c // date, jourCle et auteur strictement figés
+    );
+    editComIdx = -1;
+    sauvegarderProspect(siret, { commentaires: nouveauxComs });
+
+    // Mise à jour du texte dans activites SANS changer la date ni ts
+    try {
+      const snap = await db.collection("activites").where("siret", "==", siret).get();
+      const batch = db.batch();
+      let nbMaj = 0;
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (d.type === "Note" && d.auteur === cible.auteur && (d.detail === ancienTxt || (cible.jourCle && d.jourCle === cible.jourCle))) {
+          batch.update(doc.ref, { detail: newTxt });
+          nbMaj++;
+        }
+      });
+      if (nbMaj > 0) await batch.commit();
+    } catch (e) { console.warn("MAJ texte activité :", e); }
+
+    showToast("Commentaire corrigé (date d'origine conservée)", "ok");
   }
   function majAttribution(siret, attribueA) {
     const p = mapProspects.get(siret);
@@ -2441,12 +2844,23 @@ function distKm(lat1, lon1, lat2, lon2) {
       contactNom: resp || t.contactNom,
       contactCoord: coord || t.contactCoord
     };
-    if (statut) patch.statut = statut;
-    if (kgVal !== "" && kgVal !== undefined && kgVal !== null) patch.kgOverride = Math.max(0, parseInt(kgVal, 10));
+    let statutsFinaux = [...t.statuts];
+    if (statut) {
+      const stNorm = normaliserStatut(statut);
+      if (stNorm === "À contacter") statutsFinaux = ["À contacter"];
+      else if (!statutsFinaux.includes(stNorm)) {
+        statutsFinaux = statutsFinaux.filter(s => s !== "À contacter");
+        statutsFinaux.push(stNorm);
+      }
+      patch.statuts = statutsFinaux;
+      patch.statut = statutsFinaux[0];
+    }
+    const kgFinal = (kgVal !== "" && kgVal !== undefined && kgVal !== null) ? Math.max(0, parseInt(kgVal, 10)) : (t.kgOverride ?? p.kg_estimes ?? 0);
+    if (kgVal !== "" && kgVal !== undefined && kgVal !== null) patch.kgOverride = kgFinal;
 
     sauvegarderProspect(siret, patch);
 
-    // 1 seule action compilée par jour dans la collection "activites"
+    const estClient = statutsFinaux.includes("Déjà client");
     const auteurSlug = normaliserRecherche(utilisateurActif).replace(/[^a-z0-9]+/g, "_").slice(0, 32) || "user";
     const actDocId = `note_${jourCle}_${siret}_${auteurSlug}`;
     db.collection("activites").doc(actDocId).set({
@@ -2457,10 +2871,13 @@ function distKm(lat1, lon1, lat2, lon2) {
       siret,
       nomEtab: getNomAffiche(p, t),
       type: "Note",
+      kg: kgFinal,
+      statuts: statutsFinaux,
+      horsPortes: estClient,
       detail: texteCompile
     }, { merge: true });
 
-    return { estMiseAJourJour, nomAffiche: getNomAffiche(p, t), ancienStatut: t.statut };
+    return { estMiseAJourJour, estClient, nomAffiche: getNomAffiche(p, t), ancienStatut: t.statut };
   }
 
   function ajouterCom(siret) {
@@ -2473,7 +2890,8 @@ function distKm(lat1, lon1, lat2, lon2) {
 
     const res = compilerCompteRenduDuJour(siret, { conc, kgVal, resp, coord, txt, isVocal: false });
     if (res) {
-      showToast(res.estMiseAJourJour ? "Compte-rendu du jour complété (1 action)" : "Visite enregistrée • +1 porte poussée !", "ok");
+      if (res.estClient) showToast("Note enregistrée (Déjà client — hors compteur portes)", "info");
+      else showToast(res.estMiseAJourJour ? "Compte-rendu du jour complété (1 action)" : "Visite enregistrée • +1 porte poussée !", "ok");
     }
   }
 
@@ -2552,7 +2970,7 @@ function distKm(lat1, lon1, lat2, lon2) {
           <small style="color:#71717a;">${p.adresse || p.ville}</small>
           <div style="display:flex;gap:5px;margin-top:9px;flex-wrap:wrap;">
             <button onclick="ouvrirFicheProspect('${p.siret}')" style="flex:1;background:#5c0f16;color:#fff;border:none;padding:6px 8px;border-radius:7px;font-weight:700;font-size:0.75rem;">Fiche</button>
-            <button onclick="basculerDansTournee('${p.siret}')" style="flex:1;background:${dansT ? '#dc2626' : '#a61c28'};color:#fff;border:none;padding:6px 8px;border-radius:7px;font-weight:700;font-size:0.75rem;">${dansT ? 'Retirer' : '+ Tournée'}</button>
+            <button onclick="ouvrirModalAddToTour('${p.siret}')" style="flex:1;background:#a61c28;color:#fff;border:none;padding:6px 8px;border-radius:7px;font-weight:700;font-size:0.75rem;">+ Tournée</button>
             <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;padding:6px 8px;border-radius:7px;font-weight:700;font-size:0.75rem;">GPS</a>
           </div>
         </div>
@@ -2575,62 +2993,139 @@ function distKm(lat1, lon1, lat2, lon2) {
     }, 150);
   }
 
-  // --- TOURNÉES ---
+  // --- TOURNÉES (FILTRÉES PAR COMMERCIAL + CARTE DÉDIÉE VIERGE + TIROIR EXPRESS) ---
+  let filtreTourneeComm = "TOUS";
+  let tourMapInstance = null;
+  let tourMapLayer = null;
+  let addToTourSiret = "";
+
   function dessinerTourneeSurCarte() {
+    // La carte générale (#map) reste 100% vierge de toute tournée.
     tourneeLayer.clearLayers();
-    const banner = document.getElementById("mapTourBanner");
+  }
+
+  function ouvrirCarteTourneeDediee(idForce = "") {
+    if (idForce) tourneeActiveId = idForce;
     const t = tournees[tourneeActiveId];
-    if (!t || !t.etapes || !t.etapes.length) { banner.classList.remove("visible"); return; }
+    if (!t || !t.etapes || !t.etapes.length) return showToast("Cette tournée ne contient encore aucune étape", "err");
+
+    document.getElementById("tourMapOverlay").classList.add("open");
+    if (!tourMapInstance) {
+      tourMapInstance = L.map('tourMapCanvas').setView([49.18, -0.15], 8);
+      L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { attribution: '© Google Maps', maxZoom: 20 }).addTo(tourMapInstance);
+      tourMapLayer = L.layerGroup().addTo(tourMapInstance);
+    }
+    tourMapLayer.clearLayers();
 
     const isResp = t.isResponsable || estResponsable(t.auteur);
     const color = isResp ? "#dc2626" : "#16a34a";
-    banner.style.borderLeftColor = color;
-    banner.classList.add("visible");
-
     const coords = [];
     let totalKm = 0;
+
     t.etapes.forEach((siret, idx) => {
       const p = mapProspects.get(siret);
       if (!p) return;
       if (coords.length > 0) totalKm += distKm(coords[coords.length - 1][0], coords[coords.length - 1][1], p.lat, p.lon);
       coords.push([p.lat, p.lon]);
       const icon = L.divIcon({ className: "", html: `<div class="tour-pin ${isResp ? 'resp' : ''}">${idx + 1}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
-      L.marker([p.lat, p.lon], { icon, zIndexOffset: 1000 }).bindPopup(`
+      L.marker([p.lat, p.lon], { icon }).bindPopup(`
         <strong>Étape ${idx + 1} : ${getNomAffiche(p, getTravail(p))}</strong><br/>
         <small>${p.adresse || p.ville}</small>
         <div style="display:flex;gap:5px;margin-top:8px;">
           <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">GPS</a>
-          <button onclick="ouvrirFicheProspect('${p.siret}')" style="background:#5c0f16;color:#fff;border:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">Fiche</button>
-          <button onclick="retirerEtape('${p.siret}')" style="background:#fee2e2;color:#b91c1c;border:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">Retirer</button>
+          <button onclick="fermerCarteTourneeDediee();ouvrirFicheProspect('${p.siret}')" style="background:#5c0f16;color:#fff;border:none;padding:5px 9px;border-radius:7px;font-weight:700;font-size:0.75rem;">Fiche</button>
         </div>
-      `).addTo(tourneeLayer);
+      `).addTo(tourMapLayer);
     });
-    if (coords.length >= 2) L.polyline(coords, { color, weight: 4, opacity: 0.85, dashArray: "8, 8" }).addTo(tourneeLayer);
-    document.getElementById("mapTourTitle").textContent = t.nom;
-    document.getElementById("mapTourInfo").textContent = `${coords.length} étape(s) • ~${Math.round(totalKm * 1.25)} km • ${t.attribueA || t.auteur || 'Équipe'}`;
+    if (coords.length >= 2) L.polyline(coords, { color, weight: 4, opacity: 0.9, dashArray: "8, 8" }).addTo(tourMapLayer);
+
+    document.getElementById("tmapTitle").textContent = t.nom;
+    document.getElementById("tmapMeta").textContent = `${t.attribueA || t.auteur || 'Équipe'} • ${coords.length} étape(s) • ~${Math.round(totalKm * 1.25)} km`;
+    setTimeout(() => {
+      tourMapInstance.invalidateSize();
+      if (coords.length) tourMapInstance.fitBounds(coords, { padding: [50, 50], maxZoom: 15 });
+    }, 120);
   }
 
-  function centrerSurTournee() {
-    const t = tournees[tourneeActiveId];
-    if (!t || !t.etapes.length) return;
-    const pts = t.etapes.map(s => mapProspects.get(s)).filter(Boolean).map(p => [p.lat, p.lon]);
-    if (pts.length) map.fitBounds(pts, { padding: [55, 55], maxZoom: 15 });
+  function fermerCarteTourneeDediee() {
+    document.getElementById("tourMapOverlay").classList.remove("open");
   }
-  function voirTourneeSurCarte(isoler = false) {
-    isolerTourneeMode = isoler; majBoutonIsoler(); basculerOngletMobile("map");
-    afficherCarteCluster(); dessinerTourneeSurCarte(); setTimeout(centrerSurTournee, 180);
+
+  function voirTourneeSurCarte() { ouvrirCarteTourneeDediee(); }
+
+  function ouvrirModalAddToTour(siret) {
+    const p = mapProspects.get(siret);
+    if (!p) return;
+    addToTourSiret = siret;
+    document.getElementById("attProspectName").textContent = `${getNomAffiche(p, getTravail(p))} (${p.cp} ${p.ville})`;
+    const noms = getMembresPole(utilisateurActif);
+    const sel = document.getElementById("attCommercial");
+    const defaut = (filtreTourneeComm !== "TOUS" && noms.includes(filtreTourneeComm)) ? filtreTourneeComm : utilisateurActif;
+    sel.innerHTML = noms.map(n => `<option value="${n}" ${n === defaut ? 'selected' : ''}>${n}</option>`).join('');
+    document.getElementById("attNewTourNom").value = "";
+    majListeTourneesAddModal();
+    document.getElementById("modalAddToTour").classList.add("open");
   }
-  function toggleIsolerTournee() { isolerTourneeMode = !isolerTourneeMode; majBoutonIsoler(); afficherCarteCluster(); }
-  function majBoutonIsoler() {
-    const btn = document.getElementById("btnIsolerTournee");
-    btn.textContent = isolerTourneeMode ? "Tout afficher" : "Isoler";
-    btn.className = isolerTourneeMode ? "btn-primary btn-sm" : "btn-ghost btn-sm";
+
+  function fermerModalAddToTour() {
+    addToTourSiret = "";
+    document.getElementById("modalAddToTour").classList.remove("open");
+  }
+
+  function majListeTourneesAddModal() {
+    const comm = document.getElementById("attCommercial").value;
+    const ids = Object.keys(tournees).filter(id => {
+      const tr = tournees[id];
+      return tr && ((tr.attribueA || tr.auteur) === comm);
+    });
+    const listEl = document.getElementById("attTourList");
+    if (!ids.length) {
+      listEl.innerHTML = `<div class="menu-empty">Aucune tournée pour ${comm}. Créez-en une ci-dessous :</div>`;
+      return;
+    }
+    listEl.innerHTML = ids.map(id => {
+      const tr = tournees[id];
+      const deja = (tr.etapes || []).includes(addToTourSiret);
+      return `<button type="button" class="menu-item ${deja ? 'active' : ''}" style="width:100%;" onclick="basculerProspectDansTourneeId('${id}', '${addToTourSiret}')">
+        <span>${deja ? '✓ ' : '+ '}${tr.nom}</span>
+        <span class="menu-badge">${(tr.etapes || []).length}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function basculerProspectDansTourneeId(tourId, siret) {
+    const tr = tournees[tourId];
+    if (!tr) return;
+    const deja = (tr.etapes || []).includes(siret);
+    const etapes = deja ? tr.etapes.filter(s => s !== siret) : [...(tr.etapes || []), siret];
+    db.collection("tournees").doc(tourId).update({ etapes });
+    tourneeActiveId = tourId;
+    showToast(deja ? `Retiré de « ${tr.nom} »` : `Ajouté à « ${tr.nom} » (${tr.attribueA || tr.auteur})`, deja ? "info" : "ok");
+    setTimeout(() => { if (addToTourSiret) majListeTourneesAddModal(); }, 180);
+  }
+
+  function creerEtAjouterTourneeExpress() {
+    const nom = (document.getElementById("attNewTourNom").value || "").trim();
+    const attribueA = document.getElementById("attCommercial").value || utilisateurActif;
+    if (!nom) return showToast("Indiquez un nom de tournée", "err");
+    const siret = addToTourSiret;
+    db.collection("tournees").add({
+      nom, auteur: utilisateurActif, attribueA,
+      isResponsable: estResponsable(utilisateurActif),
+      etapes: siret ? [siret] : []
+    }).then(ref => {
+      tourneeActiveId = ref.id;
+      filtreTourneeComm = attribueA;
+      fermerModalAddToTour();
+      showToast(`Tournée « ${nom} » créée pour ${attribueA} + prospect ajouté !`, "ok");
+    });
   }
 
   function creerTournee() {
     const sel = document.getElementById("newTourDest");
     const noms = getMembresPole(utilisateurActif);
-    sel.innerHTML = noms.map(n => `<option value="${n}" ${n === utilisateurActif ? 'selected' : ''}>${n}</option>`).join('');
+    const defaut = (filtreTourneeComm !== "TOUS" && noms.includes(filtreTourneeComm)) ? filtreTourneeComm : utilisateurActif;
+    sel.innerHTML = noms.map(n => `<option value="${n}" ${n === defaut ? 'selected' : ''}>${n}</option>`).join('');
     document.getElementById("newTourNom").value = "";
     document.getElementById("modalTournee").classList.add("open");
     setTimeout(() => document.getElementById("newTourNom").focus(), 60);
@@ -2641,8 +3136,8 @@ function distKm(lat1, lon1, lat2, lon2) {
     const attribueA = document.getElementById("newTourDest").value;
     if (!nom) return showToast("Indiquez un nom pour la tournée", "err");
     db.collection("tournees").add({ nom, auteur: utilisateurActif, attribueA, isResponsable: estResponsable(utilisateurActif), etapes: [] }).then(ref => {
-      tourneeActiveId = ref.id; fermerModalTournee(); fermerMenuBurger(); basculerOngletMobile("tournees");
-      showToast(`Tournée « ${nom} » créée`, "ok");
+      tourneeActiveId = ref.id; filtreTourneeComm = attribueA; fermerModalTournee(); fermerMenuBurger(); basculerOngletMobile("tournees");
+      showToast(`Tournée « ${nom} » créée pour ${attribueA}`, "ok");
     });
   }
   function changerAffectationTournee(dest) { if (tourneeActiveId) { db.collection("tournees").doc(tourneeActiveId).update({ attribueA: dest }); showToast(`Affectée à ${dest}`, "ok"); } }
@@ -2655,17 +3150,7 @@ function distKm(lat1, lon1, lat2, lon2) {
     showToast("Tournée supprimée", "info");
   }
   function changerTournee() { tourneeActiveId = document.getElementById("selectTournee").value; rafraichirTournees(); }
-  function basculerDansTournee(siret) {
-    if (!tourneeActiveId) return showToast("Créez d'abord une tournée", "err");
-    const t = tournees[tourneeActiveId];
-    if (!t) return;
-    const deja = t.etapes.includes(siret);
-    const etapes = deja ? t.etapes.filter(s => s !== siret) : [...t.etapes, siret];
-    db.collection("tournees").doc(tourneeActiveId).update({ etapes });
-    const p = mapProspects.get(siret);
-    if (p && !deja) { enregistrerActivite(siret, getNomAffiche(p, getTravail(p)), "Tournée", `Ajouté à « ${t.nom} »`); showToast(`Ajouté à « ${t.nom} »`, "ok"); }
-    else if (deja) showToast(`Retiré de « ${t.nom} »`, "info");
-  }
+  function basculerDansTournee(siret) { ouvrirModalAddToTour(siret); }
   function retirerEtape(siret) { const t = tournees[tourneeActiveId]; if (t) db.collection("tournees").doc(tourneeActiveId).update({ etapes: t.etapes.filter(s => s !== siret) }); }
   function deplacerEtape(idx, delta) {
     const t = tournees[tourneeActiveId];
@@ -2717,7 +3202,7 @@ function distKm(lat1, lon1, lat2, lon2) {
           <span class="m-tag">${p.categorie}</span><span class="m-tag m-tag-vol">~${kg} kg/an</span>
           ${p.categorie === "Hôtels" && (ch || etoiles) ? `<span class="m-tag m-tag-hotel">${ch ? ch + ' ch.' : ''} ${etoiles ? etoiles + '★' : ''}</span>` : ''}
           ${tr.concurrent ? `<span class="m-tag m-tag-conc">${tr.concurrent}</span>` : ''}
-          <span class="m-tag m-tag-statut ${STATUT_CLASSES[tr.statut] || ''}">${tr.statut}</span>
+          ${tr.statuts.map(st => `<span class="m-tag m-tag-statut ${STATUT_CLASSES[st] || ''}">${st}</span>`).join('')}
         </div>
         ${derniereNote ? `<div class="comment-item"><div class="comment-meta">Dernière note • ${derniereNote.date}</div><div>${derniereNote.texte}</div></div>` : ''}
       </div>
@@ -2735,41 +3220,53 @@ function distKm(lat1, lon1, lat2, lon2) {
 
   function rafraichirTournees() {
     const membresPole = getMembresPole(utilisateurActif);
-    const ids = Object.keys(tournees).filter(id => {
+    const nomsFiltre = ["TOUS", ...membresPole];
+    const filtreBox = document.getElementById("filtresTourneesComm");
+    if (filtreBox) {
+      filtreBox.innerHTML = nomsFiltre.map(n =>
+        `<button type="button" class="act-pill ${filtreTourneeComm===n?'active':''}" onclick="filtreTourneeComm='${n}';rafraichirTournees()">${n === "TOUS" ? "Toute l'équipe" : n.split(" ")[0]}</button>`
+      ).join('');
+    }
+
+    const idsEquipe = Object.keys(tournees).filter(id => {
       const tr = tournees[id];
-      return tr && (membresPole.includes(tr.auteur) || membresPole.includes(tr.attribueA) || tr.auteur === utilisateurActif || tr.attribueA === utilisateurActif);
+      return tr && (membresPole.includes(tr.attribueA) || membresPole.includes(tr.auteur) || tr.auteur === utilisateurActif || tr.attribueA === utilisateurActif);
     });
+    const ids = filtreTourneeComm === "TOUS"
+      ? idsEquipe
+      : idsEquipe.filter(id => (tournees[id].attribueA || tournees[id].auteur) === filtreTourneeComm);
+
     if (tourneeActiveId && !ids.includes(tourneeActiveId)) tourneeActiveId = ids[0] || "";
-    const respIds = ids.filter(id => tournees[id].isResponsable || estResponsable(tournees[id].auteur));
-    const commIds = ids.filter(id => !respIds.includes(id));
+    if (!tourneeActiveId && ids.length) tourneeActiveId = ids[0];
+
+    const respIds = idsEquipe.filter(id => tournees[id].isResponsable || estResponsable(tournees[id].auteur));
+    const commIds = idsEquipe.filter(id => !respIds.includes(id));
 
     const renderMenuRow = (id) => {
       const t = tournees[id];
       return `<div class="menu-row">
         <button class="menu-item ${id===tourneeActiveId?'active':''}" onclick="ouvrirTourneeDepuisMenu('${id}', false)">
           <div><div>${t.nom}</div><div class="menu-item-sub">Pour ${t.attribueA || t.auteur || 'Équipe'}</div></div>
-          <span class="menu-badge">${t.etapes.length}</span>
+          <span class="menu-badge">${(t.etapes || []).length}</span>
         </button>
-        <button class="menu-map-btn" title="Voir sur carte" onclick="ouvrirTourneeDepuisMenu('${id}', true)">🗺️</button>
+        <button class="menu-map-btn" title="Carte tournée" onclick="fermerMenuBurger();ouvrirCarteTourneeDediee('${id}')">🗺️</button>
         <button class="menu-del-btn" title="Supprimer" onclick="supprimerTourneeParId('${id}')">🗑️</button>
       </div>`;
     };
 
     document.getElementById("menuTourneesResp").innerHTML = respIds.length ? respIds.map(renderMenuRow).join('') : `<div class="menu-empty">Aucune tournée du responsable.</div>`;
     document.getElementById("menuTourneesComm").innerHTML = commIds.length ? commIds.map(renderMenuRow).join('') : `<div class="menu-empty">Aucune tournée commerciale.</div>`;
-    document.getElementById("selectTournee").innerHTML = `
-      <optgroup label="Tournées du Responsable">${respIds.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} (${tournees[id].etapes.length})</option>`).join('')}</optgroup>
-      <optgroup label="Tournées des Commerciaux">${commIds.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} — ${tournees[id].auteur} (${tournees[id].etapes.length})</option>`).join('')}</optgroup>
-    `;
+    document.getElementById("selectTournee").innerHTML = ids.length
+      ? ids.map(id => `<option value="${id}" ${id===tourneeActiveId?'selected':''}>${tournees[id].nom} — ${tournees[id].attribueA || tournees[id].auteur} (${(tournees[id].etapes || []).length})</option>`).join('')
+      : `<option value="">Aucune tournée${filtreTourneeComm !== 'TOUS' ? ' pour ' + filtreTourneeComm.split(' ')[0] : ''}</option>`;
 
     const t = tournees[tourneeActiveId], div = document.getElementById("listeEtapesTournee");
     const boxAff = document.getElementById("boxAffectationTournee"), btnMail = document.getElementById("btnMailTournee"), btnStart = document.getElementById("btnDemarrerTournee");
-    if (!t) {
+    if (!t || !ids.includes(tourneeActiveId)) {
       document.getElementById("tourneeMetaAuteur").textContent = "";
       document.getElementById("resumeTournee").textContent = "";
       boxAff.style.display = "none"; btnMail.style.display = "none"; btnStart.style.display = "none";
-      div.innerHTML = "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;padding:24px;'>Créez une tournée pour commencer.</div>";
-      dessinerTourneeSurCarte();
+      div.innerHTML = "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;padding:24px;'>Aucune tournée sélectionnée. Cliquez sur « + Nouvelle » pour en créer une.</div>";
       return;
     }
 
@@ -2801,7 +3298,7 @@ function distKm(lat1, lon1, lat2, lon2) {
       </div>`;
     }).join('');
     document.getElementById("resumeTournee").textContent = `${t.etapes.length} étape(s) • ~${kgTot.toLocaleString('fr-FR')} kg/an`;
-    dessinerTourneeSurCarte(); afficherCartes(); afficherCarteCluster();
+    afficherCartes();
   }
 
   function ouvrirGoogleMaps() {
@@ -2836,27 +3333,138 @@ function distKm(lat1, lon1, lat2, lon2) {
     showToast("Fichier KML téléchargé", "ok");
   }
 
+  let ongletActivite = "visites";
+
+  function basculerOngletActivite(tab) {
+    ongletActivite = tab;
+    document.getElementById("tabActVisites").classList.toggle("active", tab === "visites");
+    document.getElementById("tabActTodo").classList.toggle("active", tab === "todo");
+    document.getElementById("fluxActiviteEquipe").style.display = tab === "visites" ? "flex" : "none";
+    document.getElementById("listeActionsAFaire").style.display = tab === "todo" ? "flex" : "none";
+    if (tab === "todo") afficherActionsAFaire();
+    else afficherFluxActivites();
+  }
+
   function afficherFluxActivites() {
     const membresPole = getMembresPole(utilisateurActif);
     const noms = ["TOUS", ...membresPole];
     document.getElementById("filtresActiviteEquipe").innerHTML = noms.map(n =>
-      `<button class="act-pill ${filtreActAuteur===n?'active':''}" onclick="filtreActAuteur='${n}';afficherFluxActivites()">${n === "TOUS" ? "Mon équipe" : n.split(" ")[0]}</button>`
+      `<button class="act-pill ${filtreActAuteur===n?'active':''}" onclick="filtreActAuteur='${n}';afficherFluxActivites();afficherActionsAFaire()">${n === "TOUS" ? "Mon équipe" : n.split(" ")[0]}</button>`
     ).join('');
-    const list = filtreActAuteur === "TOUS" ? activites.filter(a => membresPole.includes(a.auteur)) : activites.filter(a => a.auteur === filtreActAuteur);
+
+    // Uniquement les vraies visites / comptes-rendus (type === "Note"), sans le bruit des micro-modifs
+    const list = activites.filter(a =>
+      a.type === "Note" && (filtreActAuteur === "TOUS" ? membresPole.includes(a.auteur) : a.auteur === filtreActAuteur)
+    );
     const peutSupprRapport = estResponsable(utilisateurActif);
-    document.getElementById("fluxActiviteEquipe").innerHTML = list.map(a => `
-      <div class="act-item">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.7rem;color:var(--text-muted);font-weight:600;">
-          <span>${a.auteur}</span>
-          <span style="display:inline-flex;align-items:center;gap:6px;">
-            <span>${a.date}</span>
-            ${peutSupprRapport && a.type === "Note" && a.id ? `<button type="button" class="btn-danger-soft btn-sm" style="padding:2px 6px;font-size:0.66rem;" onclick="supprimerActiviteRapport('${a.id}')" title="Supprimer ce rapport et ajuster le compteur">✕</button>` : ''}
-          </span>
+    const el = document.getElementById("fluxActiviteEquipe");
+    if (!list.length) {
+      el.innerHTML = `<div style="text-align:center;padding:28px 12px;color:var(--text-muted);font-size:0.8rem;">Aucune visite enregistrée pour le moment.</div>`;
+      return;
+    }
+
+    el.innerHTML = list.map(a => {
+      const p = mapProspects.get(a.siret);
+      const t = p ? getTravail(p) : null;
+      const kgAff = t ? (t.kgOverride ?? p.kg_estimes ?? 0) : (a.kg ?? 0);
+      const sts = t ? t.statuts : normaliserListeStatuts(a.statuts, "");
+      const stsBadges = sts.filter(s => s !== "À contacter").map(s => `<span class="m-tag m-tag-statut ${STATUT_CLASSES[s] || ''}">${s}</span>`).join('');
+      return `
+        <div class="visit-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.7rem;color:var(--text-muted);font-weight:700;">
+            <span>${a.auteur}</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <span>${a.date}</span>
+              ${peutSupprRapport && a.id ? `<button type="button" class="btn-danger-soft btn-sm" style="padding:2px 6px;font-size:0.66rem;" onclick="supprimerActiviteRapport('${a.id}')" title="Supprimer ce rapport">✕</button>` : ''}
+            </span>
+          </div>
+          <div style="font-weight:800;font-size:0.88rem;cursor:pointer;color:var(--brand);" onclick="ouvrirFicheProspect('${a.siret}')">${a.nomEtab}</div>
+          <div class="visit-header-band">
+            ${kgAff ? `<span class="m-tag m-tag-vol">~${kgAff} kg/an</span>` : ''}
+            ${stsBadges}
+          </div>
+          <div style="color:#3f3f46;font-size:0.78rem;line-height:1.45;white-space:pre-line;">${a.detail}</div>
         </div>
-        <div style="font-weight:800;cursor:pointer;color:var(--brand);" onclick="ouvrirFicheProspect('${a.siret}')">${a.nomEtab}</div>
-        <div style="color:#3f3f46;"><strong>${a.type}</strong> : ${a.detail}</div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+  }
+
+  function afficherActionsAFaire() {
+    const membresPole = getMembresPole(utilisateurActif);
+    const deptsAutorises = getDeptsUtilisateur(utilisateurActif);
+    const today = getJourCle(new Date());
+    const items = [];
+
+    Object.entries(travailParSiret).forEach(([siret, raw]) => {
+      if (siret === "__CRM_QUIZ__" || !raw) return;
+      const p = mapProspects.get(siret);
+      if (!p || !deptsAutorises.includes(p.dept)) return;
+      const t = getTravail(p);
+      const actionsActives = t.statuts.filter(s => STATUTS_ACTIONS_TODO.includes(s));
+      if (!actionsActives.length) return;
+      if (filtreActAuteur !== "TOUS" && t.attribueA !== filtreActAuteur) return;
+      if (filtreActAuteur === "TOUS" && t.attribueA && !membresPole.includes(t.attribueA)) return;
+      items.push({ p, t, actionsActives });
+    });
+
+    // Tri : d'abord les dates de relance dépassées / du jour, puis du plus ancien au plus récent
+    items.sort((a, b) => {
+      const ra = a.t.dateRelance || "9999-12-31";
+      const rb = b.t.dateRelance || "9999-12-31";
+      if (ra !== rb) return ra.localeCompare(rb);
+      return (a.t.dernierTs || 0) - (b.t.dernierTs || 0);
+    });
+
+    const badge = document.getElementById("todoCountBadge");
+    if (badge) {
+      badge.textContent = items.length;
+      badge.style.display = items.length ? "inline-block" : "none";
+    }
+
+    const box = document.getElementById("listeActionsAFaire");
+    if (!box) return;
+    if (!items.length) {
+      box.innerHTML = `<div style="text-align:center;padding:28px 12px;color:var(--text-muted);font-size:0.8rem;">Aucune action en attente (À relancer suite à devis, Devis à faire, À recontacter). 🎉</div>`;
+      return;
+    }
+
+    box.innerHTML = items.map(({ p, t, actionsActives }) => {
+      const nom = getNomAffiche(p, t);
+      const isLate = t.dateRelance && t.dateRelance < today;
+      const dtModif = t.dernierTs ? new Date(t.dernierTs).toLocaleDateString('fr-FR') : "";
+      return `
+        <div class="todo-card ${isLate ? 'is-late' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+            <div style="cursor:pointer;min-width:0;" onclick="ouvrirFicheProspect('${p.siret}')">
+              <strong style="font-size:0.86rem;color:var(--brand);display:block;">${nom}</strong>
+              <span style="font-size:0.71rem;color:var(--text-muted);">${p.cp} ${p.ville}${t.attribueA ? ' • ' + t.attribueA.split(' ')[0] : ''}${dtModif ? ' • depuis ' + dtModif : ''}</span>
+            </div>
+            ${t.dateRelance ? renderBadgeRelance(t.dateRelance) : ''}
+          </div>
+          <div class="visit-header-band">
+            ${actionsActives.map(s => `<span class="m-tag m-tag-statut ${STATUT_CLASSES[s] || ''}">${s}</span>`).join('')}
+            <span class="m-tag m-tag-vol">~${t.kgOverride ?? p.kg_estimes} kg</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:2px;">
+            <button type="button" class="btn-green btn-sm" style="flex:1;" onclick="marquerActionFaite('${p.siret}')">✓ Fait (retirer)</button>
+            <button type="button" class="btn-blue btn-sm" onclick="exporterOutlookICS('${p.siret}')" title="Ajouter à Outlook">📅 Outlook</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="ouvrirFicheProspect('${p.siret}')">Fiche</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function marquerActionFaite(siret) {
+    const p = mapProspects.get(siret);
+    if (!p) return;
+    const t = getTravail(p);
+    // Retire uniquement les statuts d'action en attente sans toucher au prospect ni aux autres statuts (ex. Échantillonné)
+    let restants = t.statuts.filter(s => !STATUTS_ACTIONS_TODO.includes(s));
+    if (!restants.length) restants = ["À contacter"];
+    sauvegarderProspect(siret, { statuts: restants, statut: restants[0], dateRelance: "" });
+    afficherActionsAFaire();
+    showToast(`Action clôturée pour ${getNomAffiche(p, t)}`, "ok");
   }
 
   function basculerOngletMobile(tab) {
@@ -3028,8 +3636,8 @@ function distKm(lat1, lon1, lat2, lon2) {
     else if (/(echantillon|degustation|gouter|tester le cafe)/.test(norm)) res.statut = "Échantillonné";
     else if (/(pas interesse|pas interessant|refus|ne veut pas)/.test(norm)) res.statut = "Pas intéressant";
     else if (/(fidele|bloque|engage|sous contrat)/.test(norm)) res.statut = "Très fidèle à la concurrence";
-    else if (/(repasser|revoir|absent|ferme|revenir)/.test(norm)) res.statut = "Repasser visiter";
-    else if (/(relancer|rappeler|rappel)/.test(norm)) res.statut = "À relancer";
+    else if (/(repasser|revoir|recontacter|absent|ferme|revenir)/.test(norm)) res.statut = "À recontacter";
+    else if (/(relancer|rappeler|rappel)/.test(norm)) res.statut = "À relancer suite à devis";
     const txtEmail = texte.replace(/\s+arobase\s+/gi, "@").replace(/\s+point\s+/gi, ".");
     const mMail = txtEmail.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
     const mTel = texte.match(/(?:0|\+33\s?)[1-9](?:[\s.-]?\d{2}){4}/);
@@ -3152,8 +3760,24 @@ function distKm(lat1, lon1, lat2, lon2) {
   }
 
   function appliquerPresetDeptsAdmin(preset) {
-    const cible = preset === "NORMANDIE" ? DEPTS_NORMANDIE : (preset === "BRETAGNE" ? DEPTS_BRETAGNE : TOUS_DEPTS_BASE);
+    const mapP = {
+      NORMANDIE: DEPTS_NORMANDIE,
+      BRETAGNE: DEPTS_BRETAGNE,
+      HDF: DEPTS_HDF,
+      IDF: DEPTS_IDF,
+      EST: DEPTS_EST,
+      TOUS: TOUS_DEPTS_BASE
+    };
+    const cible = mapP[preset] || TOUS_DEPTS_BASE;
     document.querySelectorAll('input[name="admDept"]').forEach(cb => { cb.checked = cible.includes(cb.value); });
+  }
+
+  function basculerOngletAdmin(tab) {
+    document.getElementById("tabAdmUsers").classList.toggle("active", tab === "users");
+    document.getElementById("tabAdmQuiz").classList.toggle("active", tab === "quiz");
+    document.getElementById("admPaneUsers").style.display = tab === "users" ? "flex" : "none";
+    document.getElementById("admPaneQuiz").style.display = tab === "quiz" ? "flex" : "none";
+    if (tab === "quiz") afficherListeQuizAdmin();
   }
 
   function resetFormAdmin() {
@@ -3327,7 +3951,13 @@ function distKm(lat1, lon1, lat2, lon2) {
   const CENTRES_DEPTS = {
     "14": [49.1829, -0.3707], "27": [49.0270, 1.1508], "50": [49.1167, -1.0833],
     "61": [48.4329, 0.0913],  "76": [49.4432, 1.0999], "22": [48.5141, -2.7658],
-    "35": [48.1173, -1.6778], "53": [48.0706, -0.7734], "56": [47.6582, -2.7608]
+    "35": [48.1173, -1.6778], "53": [48.0706, -0.7734], "56": [47.6582, -2.7608],
+    "02": [49.5641, 3.6244],  "59": [50.6292, 3.0573], "60": [49.4295, 2.0807],
+    "62": [50.2910, 2.7775],  "80": [49.8941, 2.2958], "75": [48.8566, 2.3522],
+    "77": [48.5396, 2.6526],  "78": [48.8049, 2.1204], "91": [48.6298, 2.4418],
+    "92": [48.8924, 2.2069],  "93": [48.9066, 2.4488], "94": [48.7904, 2.4556],
+    "95": [49.0389, 2.0781],  "54": [48.6921, 6.1844], "55": [48.7735, 5.1603],
+    "57": [49.1193, 6.1757],  "67": [48.5734, 7.7521], "68": [47.7508, 7.3359]
   };
   let npCoordsGps = null;
 
@@ -3460,6 +4090,209 @@ function distKm(lat1, lon1, lat2, lon2) {
       showToast("Erreur lors de la création : " + (e.message || e.code), "err");
     } finally {
       btn.disabled = false;
+    }
+  }
+
+
+  // ============================================================================
+  // QUIZ FORMATION CAFÉS FOLLIET (POP-UP OUVERTURE + GESTION ADMIN)
+  // ============================================================================
+  const QUIZ_QUESTIONS_DEFAUT = [
+    {
+      id: "def-1",
+      theme: "Culture Café",
+      q: "Quelle est la différence principale entre un grain Arabica et un grain Robusta ?",
+      opts: [
+        "L'Arabica est plus aromatique et moins caféiné ; le Robusta est plus corsé et apporte plus de crema",
+        "Le Robusta pousse uniquement en haute altitude et contient deux fois moins de caféine",
+        "Il n'y a aucune différence gustative, seule la torréfaction change"
+      ],
+      good: 0,
+      exp: "L'Arabica (altitude, 1 à 1,5 % de caféine) développe des arômes fins ; le Robusta (2 à 3 % de caféine) donne du corps et une belle crema."
+    },
+    {
+      id: "def-2",
+      theme: "Extraction Espresso",
+      q: "Quelle est la durée idéale d'extraction d'un espresso réussi (25-30 ml) ?",
+      opts: [
+        "Entre 8 et 12 secondes",
+        "Entre 22 et 28 secondes",
+        "Entre 45 et 60 secondes"
+      ],
+      good: 1,
+      exp: "Sous 20 s le café est sous-extrait (aqueux) ; au-delà de 30 s il devient amer et brûlé."
+    },
+    {
+      id: "def-3",
+      theme: "Prospection CHR",
+      q: "En moyenne, combien de tasses d'espresso extrait-on avec 1 kg de café en grains (dosage 7 g) ?",
+      opts: [
+        "Environ 70 tasses",
+        "Environ 140 tasses",
+        "Environ 300 tasses"
+      ],
+      good: 1,
+      exp: "À 7 g par tasse, 1 kg permet de servir environ 140 espressos — un excellent repère pour estimer le volume annuel d'un prospect."
+    }
+  ];
+
+  let quizQuestionsDb = [];
+  let quizDejaProposeSession = false;
+  let quizQuestionCourante = null;
+
+  function getQuestionsQuizActives() {
+    return quizQuestionsDb.length ? quizQuestionsDb : QUIZ_QUESTIONS_DEFAUT;
+  }
+
+  function verifierAffichageQuizAuto() {
+    const today = getJourCle(new Date());
+    const lastDay = localStorage.getItem("crm_folliet_quiz_day") || "";
+    if (lastDay === today) return;
+    ouvrirQuizFormation(false);
+  }
+
+  function ouvrirQuizFormation(manuel = false) {
+    const questions = getQuestionsQuizActives();
+    if (!questions.length) return;
+    let vus = [];
+    try { vus = JSON.parse(localStorage.getItem("crm_folliet_quiz_seen") || "[]"); } catch {}
+    let pool = questions.filter(q => !vus.includes(q.id));
+    if (!pool.length) { vus = []; pool = questions; }
+    quizQuestionCourante = pool[Math.floor(Math.random() * pool.length)];
+
+    document.getElementById("quizThemeBadge").textContent = "☕ " + (quizQuestionCourante.theme || "Quiz Formation Folliet");
+    document.getElementById("quizBody").innerHTML = `
+      <div style="font-size:0.95rem;font-weight:800;line-height:1.35;color:var(--text);">${quizQuestionCourante.q}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+        ${(quizQuestionCourante.opts || []).map((opt, idx) => `
+          <button type="button" class="quiz-option" id="qzBtn-${idx}" onclick="repondreQuiz(${idx})">
+            <strong style="margin-right:6px;color:var(--brand);">${["A","B","C"][idx] || (idx+1)}.</strong> ${opt}
+          </button>
+        `).join('')}
+      </div>
+      <div id="quizFeedback" style="display:none;border-radius:11px;padding:10px 12px;font-size:0.8rem;line-height:1.4;"></div>
+    `;
+    document.getElementById("quizFooter").innerHTML = `<button type="button" class="btn-ghost" style="flex:1;" onclick="fermerModalQuiz()">${manuel ? 'Fermer' : 'Passer pour aujourd\'hui'}</button>`;
+    document.getElementById("modalQuiz").classList.add("open");
+  }
+
+  function repondreQuiz(idxChoisi) {
+    if (!quizQuestionCourante) return;
+    const good = Number(quizQuestionCourante.good || 0);
+    const opts = quizQuestionCourante.opts || [];
+    opts.forEach((_, i) => {
+      const btn = document.getElementById("qzBtn-" + i);
+      if (!btn) return;
+      btn.disabled = true;
+      if (i === good) btn.classList.add("correct");
+      else if (i === idxChoisi) btn.classList.add("wrong");
+    });
+
+    const ok = idxChoisi === good;
+    const fb = document.getElementById("quizFeedback");
+    fb.style.display = "block";
+    fb.style.background = ok ? "#dcfce7" : "#fef2f2";
+    fb.style.color = ok ? "#14532d" : "#991b1b";
+    fb.style.border = ok ? "1px solid #86efac" : "1px solid #fca5a5";
+    fb.innerHTML = `<strong>${ok ? "✓ Bonne réponse !" : "✗ Pas tout à fait — la bonne réponse est en vert."}</strong>${quizQuestionCourante.exp ? `<div style="margin-top:4px;">${quizQuestionCourante.exp}</div>` : ""}`;
+
+    localStorage.setItem("crm_folliet_quiz_day", getJourCle(new Date()));
+    try {
+      const vus = JSON.parse(localStorage.getItem("crm_folliet_quiz_seen") || "[]");
+      if (!vus.includes(quizQuestionCourante.id)) vus.push(quizQuestionCourante.id);
+      localStorage.setItem("crm_folliet_quiz_seen", JSON.stringify(vus.slice(-100)));
+    } catch {}
+
+    document.getElementById("quizFooter").innerHTML = `
+      <button type="button" class="btn-ghost" style="flex:1;" onclick="ouvrirQuizFormation(true)">Autre question</button>
+      <button type="button" class="btn-primary" style="flex:1.4;" onclick="fermerModalQuiz()">Accéder au CRM</button>
+    `;
+  }
+
+  function fermerModalQuiz() {
+    localStorage.setItem("crm_folliet_quiz_day", getJourCle(new Date()));
+    document.getElementById("modalQuiz").classList.remove("open");
+  }
+
+  function afficherListeQuizAdmin() {
+    const list = quizQuestionsDb;
+    const cnt = document.getElementById("admQuizCount");
+    const box = document.getElementById("admQuizList");
+    if (!cnt || !box) return;
+    cnt.textContent = list.length;
+    if (!list.length) {
+      box.innerHTML = `<div class="menu-empty">Aucune question personnalisée enregistrée (les 3 questions café par défaut sont affichées). Ajoutez vos questions ci-dessus !</div>`;
+      return;
+    }
+    box.innerHTML = list.map((q, idx) => `
+      <div class="admin-user-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="font-size:0.83rem;font-weight:800;color:var(--brand);">${q.theme ? `[${q.theme}] ` : ''}${q.q}</div>
+          <button type="button" class="btn-danger-soft btn-sm" style="padding:3px 7px;" onclick="supprimerQuestionQuizAdmin(${idx})">✕</button>
+        </div>
+        <div style="font-size:0.74rem;color:#3f3f46;display:flex;flex-direction:column;gap:2px;">
+          ${(q.opts || []).map((o, i) => `<div style="${i === Number(q.good) ? 'color:#15803d;font-weight:800;' : ''}">${["A","B","C"][i]}. ${o}${i === Number(q.good) ? ' ✓' : ''}</div>`).join('')}
+        </div>
+        ${q.exp ? `<div style="font-size:0.71rem;color:var(--text-muted);font-style:italic;">${q.exp}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  async function sauverQuizDb(nouvellesQuestions) {
+    await db.collection("prospects_data").doc("__CRM_QUIZ__").set({
+      questions: nouvellesQuestions,
+      updatedAt: Date.now()
+    }, { merge: true });
+    quizQuestionsDb = nouvellesQuestions;
+    afficherListeQuizAdmin();
+  }
+
+  async function ajouterQuestionQuizAdmin() {
+    if (!estAdmin(utilisateurEmail)) return showToast("Réservé à l'administrateur", "err");
+    const q = (document.getElementById("qzQ").value || "").trim();
+    const o0 = (document.getElementById("qzOpt0").value || "").trim();
+    const o1 = (document.getElementById("qzOpt1").value || "").trim();
+    const o2 = (document.getElementById("qzOpt2").value || "").trim();
+    const good = parseInt(document.getElementById("qzGood").value || "0", 10);
+    const theme = (document.getElementById("qzTheme").value || "").trim();
+    const exp = (document.getElementById("qzExp").value || "").trim();
+    if (!q || !o0 || !o1 || !o2) return showToast("Renseignez la question et les 3 propositions", "err");
+
+    const next = [{ id: "q-" + Date.now(), theme, q, opts: [o0, o1, o2], good, exp }, ...quizQuestionsDb];
+    await sauverQuizDb(next);
+    ["qzQ","qzOpt0","qzOpt1","qzOpt2","qzTheme","qzExp"].forEach(id => { document.getElementById(id).value = ""; });
+    showToast("Question ajoutée au Quiz !", "ok");
+  }
+
+  async function supprimerQuestionQuizAdmin(idx) {
+    if (!estAdmin(utilisateurEmail)) return;
+    if (!confirm("Supprimer cette question du Quiz ?")) return;
+    const next = quizQuestionsDb.filter((_, i) => i !== idx);
+    await sauverQuizDb(next);
+    showToast("Question supprimée", "info");
+  }
+
+  async function importerLotQuizAdmin() {
+    if (!estAdmin(utilisateurEmail)) return showToast("Réservé à l'administrateur", "err");
+    const raw = (document.getElementById("qzBulkJson").value || "").trim();
+    if (!raw) return showToast("Collez d'abord le JSON des questions", "err");
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error("Format attendu : tableau JSON");
+      const valides = parsed.filter(x => x && x.q && Array.isArray(x.opts) && x.opts.length >= 2).map((x, i) => ({
+        id: "q-" + Date.now() + "-" + i,
+        theme: x.theme || "Formation",
+        q: String(x.q).trim(),
+        opts: x.opts.slice(0, 3).map(o => String(o).trim()),
+        good: Math.max(0, Math.min(2, Number(x.good || 0))),
+        exp: String(x.exp || "").trim()
+      }));
+      if (!valides.length) throw new Error("Aucune question valide trouvée");
+      await sauverQuizDb([...valides, ...quizQuestionsDb]);
+      document.getElementById("qzBulkJson").value = "";
+      showToast(`${valides.length} question(s) importée(s) !`, "ok");
+    } catch (e) {
+      showToast("Erreur JSON : " + e.message, "err");
     }
   }
 
