@@ -32,7 +32,7 @@ jobs:
           git reset --hard HEAD
           git pull --rebase origin main
           mv /tmp/prospects.json prospects.json
-          git add prospects.json
+          git add data/ prospects.json
           if ! git diff --staged --quiet; then
             git commit -m "MAJ automatique base prospects Normandie"
             git push
