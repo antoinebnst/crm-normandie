@@ -869,20 +869,21 @@
 </div>
 
 <!-- MODALE QUIZ FORMATION À L'OUVERTURE -->
-<div id="modalQuiz" class="sheet-backdrop" onclick="if(event.target===this) fermerModalQuiz()">
+<div id="modalQuiz" class="sheet-backdrop" onclick="if(event.target===this && !quizObligatoireEnCours) fermerModalQuiz()">
   <div class="sheet-panel" style="max-width:460px;">
     <div class="sheet-handle"></div>
     <div class="sheet-header" style="background:var(--brand-soft);">
       <div>
         <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--brand-accent);" id="quizThemeBadge">☕ Quiz Formation Folliet</div>
-        <strong style="font-size:1.02rem;color:var(--brand);">Question du jour</strong>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+          <strong style="font-size:1.02rem;color:var(--brand);" id="quizModalTitle">Question du jour</strong>
+          <span id="quizSessionScore" style="display:none;font-size:0.7rem;font-weight:800;padding:2px 8px;border-radius:99px;background:#fff;color:var(--brand);border:1px solid #f3cfd3;"></span>
+        </div>
       </div>
-      <button type="button" class="sheet-close" onclick="fermerModalQuiz()">✕</button>
+      <button type="button" id="btnQuizClose" class="sheet-close" onclick="fermerModalQuiz()">✕</button>
     </div>
     <div class="sheet-body" id="quizBody"></div>
-    <div class="sheet-footer" id="quizFooter">
-      <button type="button" class="btn-ghost" style="flex:1;" onclick="fermerModalQuiz()">Passer</button>
-    </div>
+    <div class="sheet-footer" id="quizFooter"></div>
   </div>
 </div>
 
@@ -1608,14 +1609,12 @@
   }
 
   function getCommercialParDefautPourDept(dept) {
-    const actifs = Object.values(getTousProfils()).filter(
-      u => u.actif !== false && u.role === "commercial" && Array.isArray(u.depts) && u.depts.includes(dept)
+    const membresEquipe = new Set(getMembresPole(utilisateurActif));
+    const actifsEquipe = Object.values(getTousProfils()).filter(
+      u => u.actif !== false && u.role === "commercial" && membresEquipe.has(u.nom) && Array.isArray(u.depts) && u.depts.includes(dept)
     );
-    if (!actifs.length) return "";
-    const pActif = getProfilParEmail(utilisateurEmail);
-    const poleActif = pActif?.pole || "NORMANDIE";
-    const memePole = actifs.find(u => (u.pole || "NORMANDIE") === poleActif);
-    return (memePole || actifs[0]).nom || "";
+    if (!actifsEquipe.length) return "";
+    return actifsEquipe[0].nom || "";
   }
 
   const LIBELLES_DEPTS = {
@@ -4139,6 +4138,9 @@ function distKm(lat1, lon1, lat2, lon2) {
   let quizQuestionsDb = [];
   let quizDejaProposeSession = false;
   let quizQuestionCourante = null;
+  let quizObligatoireEnCours = false;
+  let quizSessionTotal = 0;
+  let quizSessionBonnes = 0;
 
   function getQuestionsQuizActives() {
     return quizQuestionsDb.length ? quizQuestionsDb : QUIZ_QUESTIONS_DEFAUT;
@@ -4148,19 +4150,48 @@ function distKm(lat1, lon1, lat2, lon2) {
     const today = getJourCle(new Date());
     const lastDay = localStorage.getItem("crm_folliet_quiz_day") || "";
     if (lastDay === today) return;
-    ouvrirQuizFormation(false);
+    ouvrirQuizFormation(false, false);
   }
 
-  function ouvrirQuizFormation(manuel = false) {
+  function majBadgeScoreQuiz() {
+    const sc = document.getElementById("quizSessionScore");
+    if (!sc) return;
+    if (quizSessionTotal > 0) {
+      sc.textContent = `Score : ${quizSessionBonnes}/${quizSessionTotal}`;
+      sc.style.display = "inline-block";
+    } else {
+      sc.style.display = "none";
+    }
+  }
+
+  function ouvrirQuizFormation(manuel = false, continuerSerie = false) {
     const questions = getQuestionsQuizActives();
     if (!questions.length) return;
+    if (!continuerSerie) {
+      quizSessionTotal = 0;
+      quizSessionBonnes = 0;
+    }
+    quizObligatoireEnCours = !manuel && !continuerSerie;
+
     let vus = [];
     try { vus = JSON.parse(localStorage.getItem("crm_folliet_quiz_seen") || "[]"); } catch {}
     let pool = questions.filter(q => !vus.includes(q.id));
-    if (!pool.length) { vus = []; pool = questions; }
+    if (!pool.length) {
+      vus = [];
+      pool = questions;
+    }
+    if (pool.length > 1 && quizQuestionCourante) {
+      pool = pool.filter(q => q.id !== quizQuestionCourante.id);
+    }
     quizQuestionCourante = pool[Math.floor(Math.random() * pool.length)];
 
     document.getElementById("quizThemeBadge").textContent = "☕ " + (quizQuestionCourante.theme || "Quiz Formation Folliet");
+    document.getElementById("quizModalTitle").textContent = quizObligatoireEnCours
+      ? "Question du jour (obligatoire)"
+      : (continuerSerie ? `Question bonus #${quizSessionTotal + 1}` : "Quiz Formation");
+    document.getElementById("btnQuizClose").style.display = quizObligatoireEnCours ? "none" : "inline-flex";
+    majBadgeScoreQuiz();
+
     document.getElementById("quizBody").innerHTML = `
       <div style="font-size:0.95rem;font-weight:800;line-height:1.35;color:var(--text);">${quizQuestionCourante.q}</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
@@ -4172,7 +4203,9 @@ function distKm(lat1, lon1, lat2, lon2) {
       </div>
       <div id="quizFeedback" style="display:none;border-radius:11px;padding:10px 12px;font-size:0.8rem;line-height:1.4;"></div>
     `;
-    document.getElementById("quizFooter").innerHTML = `<button type="button" class="btn-ghost" style="flex:1;" onclick="fermerModalQuiz()">${manuel ? 'Fermer' : 'Passer pour aujourd\'hui'}</button>`;
+    document.getElementById("quizFooter").innerHTML = quizObligatoireEnCours
+      ? `<div style="flex:1;text-align:center;font-size:0.78rem;font-weight:700;color:var(--text-muted);padding:6px 0;">Répondez à cette question pour accéder au CRM</div>`
+      : `<button type="button" class="btn-ghost" style="flex:1;" onclick="fermerModalQuiz()">Accéder au CRM</button>`;
     document.getElementById("modalQuiz").classList.add("open");
   }
 
@@ -4189,6 +4222,12 @@ function distKm(lat1, lon1, lat2, lon2) {
     });
 
     const ok = idxChoisi === good;
+    quizSessionTotal++;
+    if (ok) quizSessionBonnes++;
+    quizObligatoireEnCours = false;
+    document.getElementById("btnQuizClose").style.display = "inline-flex";
+    majBadgeScoreQuiz();
+
     const fb = document.getElementById("quizFeedback");
     fb.style.display = "block";
     fb.style.background = ok ? "#dcfce7" : "#fef2f2";
@@ -4200,16 +4239,17 @@ function distKm(lat1, lon1, lat2, lon2) {
     try {
       const vus = JSON.parse(localStorage.getItem("crm_folliet_quiz_seen") || "[]");
       if (!vus.includes(quizQuestionCourante.id)) vus.push(quizQuestionCourante.id);
-      localStorage.setItem("crm_folliet_quiz_seen", JSON.stringify(vus.slice(-100)));
+      localStorage.setItem("crm_folliet_quiz_seen", JSON.stringify(vus.slice(-150)));
     } catch {}
 
     document.getElementById("quizFooter").innerHTML = `
-      <button type="button" class="btn-ghost" style="flex:1;" onclick="ouvrirQuizFormation(true)">Autre question</button>
-      <button type="button" class="btn-primary" style="flex:1.4;" onclick="fermerModalQuiz()">Accéder au CRM</button>
+      <button type="button" class="btn-ghost" style="flex:1.1;" onclick="ouvrirQuizFormation(true, true)">🎯 Continuer (+1)</button>
+      <button type="button" class="btn-primary" style="flex:1.2;" onclick="fermerModalQuiz()">Accéder au CRM</button>
     `;
   }
 
   function fermerModalQuiz() {
+    if (quizObligatoireEnCours) return;
     localStorage.setItem("crm_folliet_quiz_day", getJourCle(new Date()));
     document.getElementById("modalQuiz").classList.remove("open");
   }
