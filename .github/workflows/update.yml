@@ -1,9 +1,9 @@
-name: Mise à jour mensuelle Prospects Normandie
+name: Mise à jour prospects CRM
 
 on:
-  schedule:
-    - cron: '0 3 1 * *'
   workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1' # Tous les lundis à 4h UTC
 
 permissions:
   contents: write
@@ -23,17 +23,13 @@ jobs:
       - name: Lancer l'extraction exhaustive INSEE + OSM
         run: python extract_prospects.py
 
-      - name: Enregistrer la nouvelle base prospects.json
+      - name: Enregistrer la nouvelle base dans data/
         run: |
           git config user.name "CRM Bot"
           git config user.email "bot@users.noreply.github.com"
-          cp prospects.json /tmp/prospects.json
-          rm -f prospects.json
-          git reset --hard HEAD
-          git pull --rebase origin main
-          mv /tmp/prospects.json prospects.json
-          git add data/ prospects.json
+          git add -A
           if ! git diff --staged --quiet; then
-            git commit -m "MAJ automatique base prospects Normandie"
+            git commit -m "MAJ automatique base prospects (27 depts)"
+            git pull --rebase origin main
             git push
           fi
