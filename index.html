@@ -1942,7 +1942,7 @@ function distKm(lat1, lon1, lat2, lon2) {
     initMenusFiltres();
 
     // Écoute dédiée et prioritaire du Quiz Formation (indépendante du chargement des JSON)
-    db.collection("prospects_data").doc("__CRM_QUIZ__").onSnapshot(doc => {
+    db.collection("prospects_data").doc("CRM_QUIZ_CONFIG").onSnapshot(doc => {
       const d = doc.exists ? doc.data() : null;
       quizQuestionsDb = Array.isArray(d?.questions) ? d.questions : [];
       if (document.getElementById("sheetAdmin").classList.contains("open")) afficherListeQuizAdmin();
@@ -1988,7 +1988,7 @@ function distKm(lat1, lon1, lat2, lon2) {
     db.collection("prospects_data").onSnapshot(snap => {
       snap.forEach(doc => {
         const d = doc.data();
-        if (doc.id === "__CRM_QUIZ__") return;
+        if (doc.id === "CRM_QUIZ_CONFIG") return;
         travailParSiret[doc.id] = d;
         if (d && d.estCustom && d.customData) {
           const cpObj = { ...d.customData, siret: doc.id };
@@ -3401,7 +3401,7 @@ function distKm(lat1, lon1, lat2, lon2) {
     const items = [];
 
     Object.entries(travailParSiret).forEach(([siret, raw]) => {
-      if (siret === "__CRM_QUIZ__" || !raw) return;
+      if (siret === "CRM_QUIZ_CONFIG" || !raw) return;
       const p = mapProspects.get(siret);
       if (!p || !deptsAutorises.includes(p.dept)) return;
       const t = getTravail(p);
@@ -3785,7 +3785,7 @@ function distKm(lat1, lon1, lat2, lon2) {
     if (tab === "quiz") {
       afficherListeQuizAdmin();
       try {
-        const snap = await db.collection("prospects_data").doc("__CRM_QUIZ__").get();
+        const snap = await db.collection("prospects_data").doc("CRM_QUIZ_CONFIG").get();
         if (snap.exists && Array.isArray(snap.data()?.questions)) {
           quizQuestionsDb = snap.data().questions;
           afficherListeQuizAdmin();
@@ -4294,7 +4294,7 @@ function distKm(lat1, lon1, lat2, lon2) {
   }
 
   async function sauverQuizDb(nouvellesQuestions) {
-    await db.collection("prospects_data").doc("__CRM_QUIZ__").set({
+    await db.collection("prospects_data").doc("CRM_QUIZ_CONFIG").set({
       questions: nouvellesQuestions,
       updatedAt: Date.now(),
       updatedBy: utilisateurEmail || utilisateurActif
